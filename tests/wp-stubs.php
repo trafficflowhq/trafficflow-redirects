@@ -27,21 +27,9 @@ if ( ! function_exists( 'update_option' ) ) {
 	}
 }
 
-if ( ! function_exists( 'home_url' ) ) {
-	function home_url( $path = '' ) {
-		return ( $GLOBALS['redirects_test']['home_url'] ?? 'https://www.example.ch' ) . $path;
-	}
-}
-
 if ( ! function_exists( 'wp_parse_url' ) ) {
 	function wp_parse_url( $url, $component = -1 ) {
 		return parse_url( $url, $component );
-	}
-}
-
-if ( ! function_exists( 'maybe_unserialize' ) ) {
-	function maybe_unserialize( $data ) {
-		return is_string( $data ) ? unserialize( $data ) : $data;
 	}
 }
 

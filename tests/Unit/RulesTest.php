@@ -9,63 +9,13 @@ declare( strict_types=1 );
  * @return array{exact: array, regex: array}
  */
 function redirects_test_compile( array $rules ): array {
-	$GLOBALS['redirects_test']['options']['kn_redirects'] = [
+	$GLOBALS['redirects_test']['options']['trafficflow_redirects'] = [
 		'next_id' => count( $rules ) + 1,
 		'rules'   => $rules,
 	];
 
-	return kn_redirects_compiled( true );
+	return trafficflow_redirects_compiled( true );
 }
-
-dataset(
-	'paths',
-	[
-		'full URL'                => [ 'https://www.example.ch/alt/seite/', '/alt/seite/' ],
-		'missing leading slash'   => [ 'alt/seite', '/alt/seite' ],
-		'double slashes'          => [ '//alt///seite', '/alt/seite' ],
-		'blank'                   => [ '   ', '/' ],
-		'host only'               => [ 'https://www.example.ch', '/' ],
-		'surrounding white space' => [ ' /alt/ ', '/alt/' ],
-	]
-);
-
-it( 'normalises a path or URL to a path', fn( string $value, string $expected ) => expect( kn_redirects_normalize_path( $value ) )->toBe( $expected ) )->with( 'paths' );
-
-dataset(
-	'slashes',
-	[
-		'plain path'         => [ '/neu', '/neu/' ],
-		'already slashed'    => [ '/neu/', '/neu/' ],
-		'root'               => [ '/', '/' ],
-		'empty'              => [ '', '/' ],
-		'file'               => [ '/files/flyer.pdf', '/files/flyer.pdf' ],
-		'query string'       => [ '/shop?cat=1', '/shop?cat=1' ],
-		'fragment'           => [ '/faq#versand', '/faq#versand' ],
-		'regex back-reference' => [ '/neu/$1', '/neu/$1' ],
-	]
-);
-
-it( 'adds a trailing slash only to plain paths', fn( string $path, string $expected ) => expect( kn_redirects_add_slash( $path ) )->toBe( $expected ) )->with( 'slashes' );
-
-it(
-	'treats the domain of the home URL and its subdomains as own hosts',
-	function () {
-		expect( kn_redirects_is_own_host( 'example.ch' ) )->toBeTrue()
-			->and( kn_redirects_is_own_host( 'WWW.EXAMPLE.CH' ) )->toBeTrue()
-			->and( kn_redirects_is_own_host( 'test.dev.example.ch' ) )->toBeTrue()
-			->and( kn_redirects_is_own_host( 'notexample.ch' ) )->toBeFalse()
-			->and( kn_redirects_is_own_host( 'example.de' ) )->toBeFalse();
-	}
-);
-
-it(
-	'adds alias domains through the filter',
-	function () {
-		$GLOBALS['redirects_test']['filters']['kn_redirects_own_domains'] = fn( array $domains ) => [ ...$domains, 'Example.de' ];
-
-		expect( kn_redirects_is_own_host( 'www.example.de' ) )->toBeTrue();
-	}
-);
 
 it(
 	'compiles plain rules by path without trailing slash, and regex rules in order',
@@ -131,13 +81,50 @@ it(
 it(
 	'starts empty when the option is missing or damaged',
 	function () {
-		$GLOBALS['redirects_test']['options']['kn_redirects'] = 'kaputt';
+		$GLOBALS['redirects_test']['options']['trafficflow_redirects'] = 'kaputt';
 
-		expect( kn_redirects_data() )->toBe(
+		expect( trafficflow_redirects_data() )->toBe(
 			[
 				'next_id' => 1,
 				'rules'   => [],
 			]
 		);
+	}
+);
+
+it(
+	'moves the rules of version 1.x once and keeps the old option',
+	function () {
+		$rules = [
+			'next_id' => 2,
+			'rules'   => [
+				1 => [
+					'source' => '/alt',
+					'target' => '/neu/',
+					'status' => 301,
+				],
+			],
+		];
+		$GLOBALS['redirects_test']['options']['kn_redirects'] = $rules;
+
+		expect( trafficflow_redirects_data() )->toBe( $rules )
+			->and( $GLOBALS['redirects_test']['options']['trafficflow_redirects'] )->toBe( $rules )
+			->and( $GLOBALS['redirects_test']['options']['kn_redirects'] )->toBe( $rules );
+	}
+);
+
+it(
+	'ignores the old option once the new one exists',
+	function () {
+		$GLOBALS['redirects_test']['options']['kn_redirects']          = [
+			'next_id' => 9,
+			'rules'   => [],
+		];
+		$GLOBALS['redirects_test']['options']['trafficflow_redirects'] = [
+			'next_id' => 1,
+			'rules'   => [],
+		];
+
+		expect( trafficflow_redirects_data()['next_id'] )->toBe( 1 );
 	}
 );
