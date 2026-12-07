@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TrafficFlow Redirects
  * Description: Lightweight, path-based 301/302/410 redirect manager with an admin UI. Host-agnostic — rules match on the request path, so they apply to every domain served by this install. Keeps the query string of the request, such as campaign parameters. Includes a one-time importer for legacy Yoast redirects.
- * Version: 1.1.0
+ * Version: 2.0.0
  * Author: TrafficFlow
  * License: GPL-2.0-or-later
  * Update URI: false
@@ -14,8 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const KN_REDIRECTS_OPTION   = 'kn_redirects';
-const KN_REDIRECTS_PER_PAGE = 50;
+const TRAFFICFLOW_REDIRECTS_OPTION   = 'trafficflow_redirects';
+const TRAFFICFLOW_REDIRECTS_PER_PAGE = 50;
+
+/**
+ * Option of versions 1.x, read once to move its rules into TRAFFICFLOW_REDIRECTS_OPTION.
+ */
+const TRAFFICFLOW_REDIRECTS_LEGACY_OPTION = 'kn_redirects';
 
 /* ============================================================
  * Data access
@@ -24,8 +29,11 @@ const KN_REDIRECTS_PER_PAGE = 50;
 /**
  * @return array{next_id:int,rules:array<int,array>}
  */
-function kn_redirects_data() {
-	$data = get_option( KN_REDIRECTS_OPTION );
+function trafficflow_redirects_data() {
+	$data = get_option( TRAFFICFLOW_REDIRECTS_OPTION );
+	if ( false === $data ) {
+		$data = trafficflow_redirects_take_legacy();
+	}
 	if ( ! is_array( $data ) || ! isset( $data['rules'] ) ) {
 		$data = array(
 			'next_id' => 1,
@@ -36,12 +44,30 @@ function kn_redirects_data() {
 }
 
 /**
+ * Move the rules of versions 1.x into the option of this version, once.
+ *
+ * The old option stays, so the site can go back to 1.x with its rules.
+ *
+ * @return mixed The rules of 1.x, or false when there are none.
+ */
+function trafficflow_redirects_take_legacy() {
+	$legacy = get_option( TRAFFICFLOW_REDIRECTS_LEGACY_OPTION );
+	if ( ! is_array( $legacy ) || ! isset( $legacy['rules'] ) ) {
+		return false;
+	}
+
+	update_option( TRAFFICFLOW_REDIRECTS_OPTION, $legacy, false );
+
+	return $legacy;
+}
+
+/**
  * @param array $data Data structure.
  * @return void
  */
-function kn_redirects_save( $data ) {
-	update_option( KN_REDIRECTS_OPTION, $data, false );
-	kn_redirects_compiled( true );
+function trafficflow_redirects_save( $data ) {
+	update_option( TRAFFICFLOW_REDIRECTS_OPTION, $data, false );
+	trafficflow_redirects_compiled( true );
 }
 
 /**
@@ -50,14 +76,14 @@ function kn_redirects_save( $data ) {
  * @param bool $reset Force rebuild.
  * @return array{exact:array,regex:array}
  */
-function kn_redirects_compiled( $reset = false ) {
+function trafficflow_redirects_compiled( $reset = false ) {
 	static $c = null;
 	if ( null !== $c && ! $reset ) {
 		return $c;
 	}
 	$exact = array();
 	$regex = array();
-	foreach ( kn_redirects_data()['rules'] as $r ) {
+	foreach ( trafficflow_redirects_data()['rules'] as $r ) {
 		if ( isset( $r['enabled'] ) && ! $r['enabled'] ) {
 			continue;
 		}
@@ -82,12 +108,12 @@ function kn_redirects_compiled( $reset = false ) {
  * Front-end redirect handler
  * ============================================================ */
 
-add_action( 'template_redirect', 'kn_redirects_handle', 1 );
+add_action( 'template_redirect', 'trafficflow_redirects_handle', 1 );
 
 /**
  * @return void
  */
-function kn_redirects_handle() {
+function trafficflow_redirects_handle() {
 	if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'DOING_CRON' ) && DOING_CRON ) ) {
 		return;
 	}
@@ -102,17 +128,17 @@ function kn_redirects_handle() {
 		return; // Never redirect the homepage.
 	}
 
-	$compiled = kn_redirects_compiled();
+	$compiled = trafficflow_redirects_compiled();
 
 	if ( isset( $compiled['exact'][ $key ] ) ) {
 		list( $target, $status ) = $compiled['exact'][ $key ];
-		kn_redirects_do( $target, $status );
+		trafficflow_redirects_do( $target, $status );
 	}
 
 	foreach ( $compiled['regex'] as $rule ) {
 		list( $pattern, $target, $status ) = $rule;
 		if ( preg_match( $pattern, $path ) ) {
-			kn_redirects_do( preg_replace( $pattern, $target, $path ), $status );
+			trafficflow_redirects_do( preg_replace( $pattern, $target, $path ), $status );
 		}
 	}
 }
@@ -122,16 +148,16 @@ function kn_redirects_handle() {
  * @param int    $status HTTP status.
  * @return void
  */
-function kn_redirects_do( $target, $status ) {
+function trafficflow_redirects_do( $target, $status ) {
 	if ( 410 === (int) $status ) {
-		header( 'X-KN-Redirect: kn-410' );
+		header( 'X-TrafficFlow-Redirect: gone' );
 		status_header( 410 );
 		nocache_headers();
 		exit;
 	}
-	header( 'X-KN-Redirect: kn-redirect' );
+	header( 'X-TrafficFlow-Redirect: redirect' );
 	$uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
-	wp_redirect( kn_redirects_with_query( $target, (string) wp_parse_url( $uri, PHP_URL_QUERY ) ), (int) $status );
+	wp_redirect( trafficflow_redirects_with_query( $target, (string) wp_parse_url( $uri, PHP_URL_QUERY ) ), (int) $status );
 	exit;
 }
 
@@ -140,18 +166,18 @@ function kn_redirects_do( $target, $status ) {
  *
  * The target stays unchanged when the request has no query string, when the
  * target has a query string of its own, or when the filter
- * kn_redirects_keep_query returns false.
+ * trafficflow_redirects_keep_query returns false.
  *
  * @param string $target Redirect target.
  * @param string $query  Query string of the request, without "?".
  * @return string
  */
-function kn_redirects_with_query( $target, $query ) {
+function trafficflow_redirects_with_query( $target, $query ) {
 	if ( '' === $query || false !== strpos( $target, '?' ) ) {
 		return $target;
 	}
 
-	if ( ! apply_filters( 'kn_redirects_keep_query', true, $target, $query ) ) {
+	if ( ! apply_filters( 'trafficflow_redirects_keep_query', true, $target, $query ) ) {
 		return $target;
 	}
 
@@ -171,9 +197,9 @@ function kn_redirects_with_query( $target, $query ) {
  * @param string $host Host name.
  * @return bool
  */
-function kn_redirects_is_own_host( $host ) {
+function trafficflow_redirects_is_own_host( $host ) {
 	$host = strtolower( $host );
-	foreach ( kn_redirects_own_domains() as $domain ) {
+	foreach ( trafficflow_redirects_own_domains() as $domain ) {
 		if ( $host === $domain || substr( $host, -strlen( '.' . $domain ) ) === '.' . $domain ) {
 			return true;
 		}
@@ -183,26 +209,26 @@ function kn_redirects_is_own_host( $host ) {
 
 /**
  * Domains of this site: the host of the home URL without "www.", plus the
- * domains added through the filter kn_redirects_own_domains, such as alias
+ * domains added through the filter trafficflow_redirects_own_domains, such as alias
  * domains of the same install.
  *
  * @return string[]
  */
-function kn_redirects_own_domains() {
+function trafficflow_redirects_own_domains() {
 	$domains = array();
 	$host    = wp_parse_url( home_url(), PHP_URL_HOST );
 	if ( is_string( $host ) && '' !== $host ) {
 		$domains[] = preg_replace( '#^www\.#', '', strtolower( $host ) );
 	}
 
-	return array_map( 'strtolower', (array) apply_filters( 'kn_redirects_own_domains', $domains ) );
+	return array_map( 'strtolower', (array) apply_filters( 'trafficflow_redirects_own_domains', $domains ) );
 }
 
 /**
  * @param string $value Raw path/URL.
  * @return string
  */
-function kn_redirects_normalize_path( $value ) {
+function trafficflow_redirects_normalize_path( $value ) {
 	$value = trim( (string) $value );
 	$value = preg_replace( '#^https?://[^/]+#', '', $value );
 	if ( '' === $value ) {
@@ -219,7 +245,7 @@ function kn_redirects_normalize_path( $value ) {
  * @param string $path Target path.
  * @return string
  */
-function kn_redirects_add_slash( $path ) {
+function trafficflow_redirects_add_slash( $path ) {
 	if ( '' === $path || '/' === $path ) {
 		return '/';
 	}
@@ -240,7 +266,7 @@ function kn_redirects_add_slash( $path ) {
  *
  * @return array{imported:int,skipped:int}
  */
-function kn_redirects_import_from_yoast() {
+function trafficflow_redirects_import_from_yoast() {
 	global $wpdb;
 
 	$records = array();
@@ -260,7 +286,7 @@ function kn_redirects_import_from_yoast() {
 		}
 	}
 
-	$data     = kn_redirects_data();
+	$data     = trafficflow_redirects_data();
 	$existing = array();
 	foreach ( $data['rules'] as $r ) {
 		$existing[ rtrim( $r['source'], '/' ) . ( empty( $r['regex'] ) ? '' : '|rx' ) ] = true;
@@ -275,7 +301,7 @@ function kn_redirects_import_from_yoast() {
 		$format = isset( $record['format'] ) ? $record['format'] : 'plain';
 		$target = isset( $record['url'] ) ? $record['url'] : ( isset( $record['target'] ) ? $record['target'] : '' );
 
-		if ( preg_match( '#^https?://([^/]+)#', $origin, $m ) && ! kn_redirects_is_own_host( $m[1] ) ) {
+		if ( preg_match( '#^https?://([^/]+)#', $origin, $m ) && ! trafficflow_redirects_is_own_host( $m[1] ) ) {
 			continue;
 		}
 
@@ -286,13 +312,13 @@ function kn_redirects_import_from_yoast() {
 			}
 			$rule = array(
 				'source' => '#^' . $pattern . '$#',
-				'target' => kn_redirects_normalize_path( $target ),
+				'target' => trafficflow_redirects_normalize_path( $target ),
 				'status' => $type,
 				'regex'  => true,
 			);
 			$dedupe = $rule['source'] . '|rx';
 		} else {
-			$source = rtrim( kn_redirects_normalize_path( $origin ), '/' );
+			$source = rtrim( trafficflow_redirects_normalize_path( $origin ), '/' );
 			if ( '' === $source || '/' === $source ) {
 				continue;
 			}
@@ -304,13 +330,13 @@ function kn_redirects_import_from_yoast() {
 					'regex'  => false,
 				);
 			} else {
-				$dest = kn_redirects_normalize_path( $target );
+				$dest = trafficflow_redirects_normalize_path( $target );
 				if ( rtrim( $dest, '/' ) === $source ) {
 					continue;
 				}
 				$rule = array(
 					'source' => $source,
-					'target' => kn_redirects_add_slash( $dest ),
+					'target' => trafficflow_redirects_add_slash( $dest ),
 					'status' => $type,
 					'regex'  => false,
 				);
@@ -330,7 +356,7 @@ function kn_redirects_import_from_yoast() {
 		++$imported;
 	}
 
-	kn_redirects_save( $data );
+	trafficflow_redirects_save( $data );
 
 	return array(
 		'imported' => $imported,
@@ -345,20 +371,20 @@ function kn_redirects_import_from_yoast() {
 add_action(
 	'admin_menu',
 	function () {
-		add_management_page( 'Redirects', 'Redirects', 'manage_options', 'kn-redirects', 'kn_redirects_admin_page' );
+		add_management_page( 'Redirects', 'Redirects', 'manage_options', 'trafficflow-redirects', 'trafficflow_redirects_admin_page' );
 	}
 );
 
 /**
  * @return void
  */
-function kn_redirects_admin_page() {
+function trafficflow_redirects_admin_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
 
-	$notice = kn_redirects_handle_actions();
-	$data   = kn_redirects_data();
+	$notice = trafficflow_redirects_handle_actions();
+	$data   = trafficflow_redirects_data();
 	$rules  = $data['rules'];
 
 	$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
@@ -373,9 +399,9 @@ function kn_redirects_admin_page() {
 	$rules  = array_reverse( $rules, true );
 	$total  = count( $rules );
 	$paged  = max( 1, isset( $_GET['paged'] ) ? (int) $_GET['paged'] : 1 );
-	$offset = ( $paged - 1 ) * KN_REDIRECTS_PER_PAGE;
-	$page   = array_slice( $rules, $offset, KN_REDIRECTS_PER_PAGE, true );
-	$pages  = (int) ceil( $total / KN_REDIRECTS_PER_PAGE );
+	$offset = ( $paged - 1 ) * TRAFFICFLOW_REDIRECTS_PER_PAGE;
+	$page   = array_slice( $rules, $offset, TRAFFICFLOW_REDIRECTS_PER_PAGE, true );
+	$pages  = (int) ceil( $total / TRAFFICFLOW_REDIRECTS_PER_PAGE );
 
 	$edit = null;
 	if ( isset( $_GET['edit'] ) && isset( $data['rules'][ (int) $_GET['edit'] ] ) ) {
@@ -390,8 +416,8 @@ function kn_redirects_admin_page() {
 	// Add / edit form.
 	echo '<h2>' . ( $edit ? 'Edit redirect' : 'Add redirect' ) . '</h2>';
 	echo '<form method="post" style="background:#fff;border:1px solid #ccd0d4;padding:12px;max-width:900px">';
-	wp_nonce_field( 'kn_redirects_save' );
-	echo '<input type="hidden" name="kn_action" value="save">';
+	wp_nonce_field( 'trafficflow_redirects_save' );
+	echo '<input type="hidden" name="trafficflow_redirects_action" value="save">';
 	echo '<input type="hidden" name="id" value="' . ( $edit ? (int) $edit['id'] : 0 ) . '">';
 	echo '<table class="form-table"><tbody>';
 	printf(
@@ -421,12 +447,12 @@ function kn_redirects_admin_page() {
 
 	// Import + search.
 	echo '<hr><form method="post" style="display:inline-block;margin-right:20px">';
-	wp_nonce_field( 'kn_redirects_import' );
-	echo '<input type="hidden" name="kn_action" value="import">';
+	wp_nonce_field( 'trafficflow_redirects_import' );
+	echo '<input type="hidden" name="trafficflow_redirects_action" value="import">';
 	submit_button( 'Import legacy Yoast redirects', 'secondary', 'submit', false );
 	echo ' <span style="color:#666">merges rules still in the Yoast DB</span></form>';
 
-	echo '<form method="get" style="display:inline-block"><input type="hidden" name="page" value="kn-redirects">';
+	echo '<form method="get" style="display:inline-block"><input type="hidden" name="page" value="trafficflow-redirects">';
 	printf( '<input type="search" name="s" value="%s" placeholder="Search source/target"> ', esc_attr( $search ) );
 	submit_button( 'Search', 'secondary', '', false );
 	echo '</form>';
@@ -438,8 +464,8 @@ function kn_redirects_admin_page() {
 		echo '<tr><td colspan="6">No redirects.</td></tr>';
 	}
 	foreach ( $page as $id => $r ) {
-		$del = wp_nonce_url( admin_url( 'tools.php?page=kn-redirects&kn_action=delete&id=' . (int) $id ), 'kn_redirects_delete_' . (int) $id );
-		$ed  = admin_url( 'tools.php?page=kn-redirects&edit=' . (int) $id );
+		$del = wp_nonce_url( admin_url( 'tools.php?page=trafficflow-redirects&trafficflow_redirects_action=delete&id=' . (int) $id ), 'trafficflow_redirects_delete_' . (int) $id );
+		$ed  = admin_url( 'tools.php?page=trafficflow-redirects&edit=' . (int) $id );
 		printf(
 			'<tr><td class="code">%s</td><td class="code">%s</td><td>%d</td><td>%s</td><td>%s</td><td><a href="%s">Edit</a> | <a href="%s" onclick="return confirm(\'Delete this redirect?\')" style="color:#b32d2e">Delete</a></td></tr>',
 			esc_html( $r['source'] ),
@@ -458,7 +484,7 @@ function kn_redirects_admin_page() {
 		for ( $i = 1; $i <= $pages; $i++ ) {
 			$url = add_query_arg(
 				array(
-					'page'  => 'kn-redirects',
+					'page'  => 'trafficflow-redirects',
 					's'     => $search,
 					'paged' => $i,
 				),
@@ -481,14 +507,14 @@ function kn_redirects_admin_page() {
  *
  * @return string Notice message.
  */
-function kn_redirects_handle_actions() {
-	$action = isset( $_REQUEST['kn_action'] ) ? sanitize_key( $_REQUEST['kn_action'] ) : '';
+function trafficflow_redirects_handle_actions() {
+	$action = isset( $_REQUEST['trafficflow_redirects_action'] ) ? sanitize_key( $_REQUEST['trafficflow_redirects_action'] ) : '';
 	if ( '' === $action ) {
 		return '';
 	}
 
-	if ( 'save' === $action && check_admin_referer( 'kn_redirects_save' ) ) {
-		$data   = kn_redirects_data();
+	if ( 'save' === $action && check_admin_referer( 'trafficflow_redirects_save' ) ) {
+		$data   = trafficflow_redirects_data();
 		$id     = (int) ( $_POST['id'] ?? 0 );
 		$source = sanitize_text_field( wp_unslash( $_POST['source'] ?? '' ) );
 		$rule   = array(
@@ -511,22 +537,22 @@ function kn_redirects_handle_actions() {
 			++$data['next_id'];
 			$msg = 'Redirect added.';
 		}
-		kn_redirects_save( $data );
+		trafficflow_redirects_save( $data );
 		return $msg;
 	}
 
 	if ( 'delete' === $action ) {
 		$id = (int) ( $_GET['id'] ?? 0 );
-		if ( $id && check_admin_referer( 'kn_redirects_delete_' . $id ) ) {
-			$data = kn_redirects_data();
+		if ( $id && check_admin_referer( 'trafficflow_redirects_delete_' . $id ) ) {
+			$data = trafficflow_redirects_data();
 			unset( $data['rules'][ $id ] );
-			kn_redirects_save( $data );
+			trafficflow_redirects_save( $data );
 			return 'Redirect deleted.';
 		}
 	}
 
-	if ( 'import' === $action && check_admin_referer( 'kn_redirects_import' ) ) {
-		$r = kn_redirects_import_from_yoast();
+	if ( 'import' === $action && check_admin_referer( 'trafficflow_redirects_import' ) ) {
+		$r = trafficflow_redirects_import_from_yoast();
 		return sprintf( 'Imported %d Yoast redirects (%d already present).', $r['imported'], $r['skipped'] );
 	}
 
@@ -535,14 +561,14 @@ function kn_redirects_handle_actions() {
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	WP_CLI::add_command(
-		'kn redirects',
+		'trafficflow redirects',
 		/**
 		 * Manages the path-based redirect rules.
 		 *
 		 * ## EXAMPLES
 		 *
 		 *     # Import the legacy Yoast redirects
-		 *     $ wp kn redirects import
+		 *     $ wp trafficflow redirects import
 		 */
 		new class() {
 			/**
@@ -550,11 +576,11 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			 *
 			 * ## EXAMPLES
 			 *
-			 *     wp kn redirects import
+			 *     wp trafficflow redirects import
 			 */
 			public function import() {
-				$r = kn_redirects_import_from_yoast();
-				WP_CLI::success( sprintf( 'Imported %d (%d already present). Total: %d.', $r['imported'], $r['skipped'], count( kn_redirects_data()['rules'] ) ) );
+				$r = trafficflow_redirects_import_from_yoast();
+				WP_CLI::success( sprintf( 'Imported %d (%d already present). Total: %d.', $r['imported'], $r['skipped'], count( trafficflow_redirects_data()['rules'] ) ) );
 			}
 		}
 	);

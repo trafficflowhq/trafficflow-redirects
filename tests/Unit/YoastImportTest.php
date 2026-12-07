@@ -23,17 +23,17 @@ function redirects_test_import( array $base, array $per_post = [], array $rules 
 
 	$GLOBALS['redirects_test']['options'] = [
 		'wpseo-premium-redirects-base' => $base,
-		'kn_redirects'                 => [
+		'trafficflow_redirects'                 => [
 			'next_id' => count( $rules ) + 1,
 			'rules'   => $rules,
 		],
 	];
 
-	$result = kn_redirects_import_from_yoast();
+	$result = trafficflow_redirects_import_from_yoast();
 
 	return [
 		'result' => $result,
-		'saved'  => $GLOBALS['redirects_test']['options']['kn_redirects'],
+		'saved'  => $GLOBALS['redirects_test']['options']['trafficflow_redirects'],
 	];
 }
 

@@ -14,17 +14,32 @@ Plugin folder, text domain and release zip: `trafficflow-redirects`.
 - **Path-based rules:** a rule matches the request path, so it works on every domain the install serves.
 - **Exact paths and regular expressions:** a regex target may use back-references such as `$1`.
 - **410 Gone:** leave the target empty and choose `410`.
-- **Query string kept:** a redirect keeps the request's query string, such as `utm_*` or `gclid`, unless the target has one of its own. A site turns this off with `add_filter( 'kn_redirects_keep_query', '__return_false' );`.
+- **Query string kept:** a redirect keeps the request's query string, such as `utm_*` or `gclid`, unless the target has one of its own. A site turns this off with `add_filter( 'trafficflow_redirects_keep_query', '__return_false' );`.
 - **Admin page:** `Tools` → `Redirects` lists, searches, adds, edits and deletes rules.
 - **Yoast import:** a one-time import of the redirects Yoast SEO Premium still keeps in the database, from the admin page or with WP-CLI:
 
     ```bash
-    wp kn redirects import
+    wp trafficflow redirects import
     ```
 
-Full URLs in Yoast count as own when their host is the domain of the home URL or one of its subdomains. Add alias domains of the same install with the filter `kn_redirects_own_domains`.
+Full URLs in Yoast count as own when their host is the domain of the home URL or one of its subdomains. Add alias domains of the same install with the filter `trafficflow_redirects_own_domains`.
 
-The rules live in the option `kn_redirects`, so each site keeps its own list. Every redirect the plugin sends carries the header `X-KN-Redirect`.
+The rules live in the option `trafficflow_redirects`, so each site keeps its own list. Every redirect the plugin sends carries the header `X-TrafficFlow-Redirect` (`redirect`, or `gone` for a 410).
+
+## Update from 1.x
+
+Version 2.0.0 uses neutral names, so the plugin carries no shop name:
+
+| 1.x | 2.0.0 |
+| --- | --- |
+| Functions `kn_redirects_*`, constants `KN_REDIRECTS_*` | `trafficflow_redirects_*`, `TRAFFICFLOW_REDIRECTS_*` |
+| Option `kn_redirects` | `trafficflow_redirects` |
+| Filters `kn_redirects_keep_query`, `kn_redirects_own_domains` | `trafficflow_redirects_keep_query`, `trafficflow_redirects_own_domains` |
+| Header `X-KN-Redirect` (`kn-redirect`, `kn-410`) | `X-TrafficFlow-Redirect` (`redirect`, `gone`) |
+| Admin page `tools.php?page=kn-redirects` | `tools.php?page=trafficflow-redirects` |
+| `wp kn redirects import` | `wp trafficflow redirects import` |
+
+The first request after the update copies the rules from `kn_redirects` into `trafficflow_redirects`. The old option stays, so the site can go back to 1.x with its rules. Rules added after the update exist only in the new option. A shop that calls the old functions or filters changes them in the same update PR.
 
 ## Development
 

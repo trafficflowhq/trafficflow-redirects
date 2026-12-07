@@ -14,18 +14,18 @@ dataset(
 	]
 );
 
-it( 'keeps the query string of the request on a redirect', fn( string $target, string $query, string $expected ) => expect( kn_redirects_with_query( $target, $query ) )->toBe( $expected ) )->with( 'queries' );
+it( 'keeps the query string of the request on a redirect', fn( string $target, string $query, string $expected ) => expect( trafficflow_redirects_with_query( $target, $query ) )->toBe( $expected ) )->with( 'queries' );
 
 it(
 	'drops the query string when a site turns the filter off',
 	function () {
 		$seen = [];
-		$GLOBALS['redirects_test']['filters']['kn_redirects_keep_query'] = function ( $keep, ...$args ) use ( &$seen ) {
+		$GLOBALS['redirects_test']['filters']['trafficflow_redirects_keep_query'] = function ( $keep, ...$args ) use ( &$seen ) {
 			$seen = [ $keep, ...$args ];
 			return false;
 		};
 
-		expect( kn_redirects_with_query( '/neu/', 'utm_source=x' ) )->toBe( '/neu/' )
+		expect( trafficflow_redirects_with_query( '/neu/', 'utm_source=x' ) )->toBe( '/neu/' )
 			->and( $seen )->toBe( [ true, '/neu/', 'utm_source=x' ] );
 	}
 );
