@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: TrafficFlow Redirects
- * Description: Lightweight, path-based 301/302/410 redirect manager with an admin UI. Host-agnostic — rules match on the request path, so they apply to every domain served by this install. Keeps the query string of the request, such as campaign parameters. Includes a one-time importer for legacy Yoast redirects.
+ * Description: Lightweight, path-based 301/302/410 redirect manager with an admin UI. Host-agnostic — rules match on the request path, so they apply to every domain served by this install. Keeps the query string of the request, such as campaign parameters.
  * Version: 2.0.0
  * Author: TrafficFlow
  * License: GPL-2.0-or-later
@@ -190,181 +190,6 @@ function trafficflow_redirects_with_query( $target, $query ) {
 }
 
 /* ============================================================
- * Path normalisation + Yoast import
- * ============================================================ */
-
-/**
- * @param string $host Host name.
- * @return bool
- */
-function trafficflow_redirects_is_own_host( $host ) {
-	$host = strtolower( $host );
-	foreach ( trafficflow_redirects_own_domains() as $domain ) {
-		if ( $host === $domain || substr( $host, -strlen( '.' . $domain ) ) === '.' . $domain ) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/**
- * Domains of this site: the host of the home URL without "www.", plus the
- * domains added through the filter trafficflow_redirects_own_domains, such as alias
- * domains of the same install.
- *
- * @return string[]
- */
-function trafficflow_redirects_own_domains() {
-	$domains = array();
-	$host    = wp_parse_url( home_url(), PHP_URL_HOST );
-	if ( is_string( $host ) && '' !== $host ) {
-		$domains[] = preg_replace( '#^www\.#', '', strtolower( $host ) );
-	}
-
-	return array_map( 'strtolower', (array) apply_filters( 'trafficflow_redirects_own_domains', $domains ) );
-}
-
-/**
- * @param string $value Raw path/URL.
- * @return string
- */
-function trafficflow_redirects_normalize_path( $value ) {
-	$value = trim( (string) $value );
-	$value = preg_replace( '#^https?://[^/]+#', '', $value );
-	if ( '' === $value ) {
-		return '/';
-	}
-	if ( '/' !== $value[0] ) {
-		$value = '/' . $value;
-	}
-	$value = preg_replace( '#/{2,}#', '/', $value );
-	return '' === $value ? '/' : $value;
-}
-
-/**
- * @param string $path Target path.
- * @return string
- */
-function trafficflow_redirects_add_slash( $path ) {
-	if ( '' === $path || '/' === $path ) {
-		return '/';
-	}
-	if ( false !== strpbrk( $path, '?#$' ) ) {
-		return $path;
-	}
-	$segments = explode( '/', rtrim( $path, '/' ) );
-	$last     = end( $segments );
-	if ( false !== strpos( $last, '.' ) ) {
-		return $path;
-	}
-	return rtrim( $path, '/' ) . '/';
-}
-
-/**
- * Import legacy redirects from Yoast (redirect manager + per-post) currently in
- * the database. Merges: existing rules with the same source are left untouched.
- *
- * @return array{imported:int,skipped:int}
- */
-function trafficflow_redirects_import_from_yoast() {
-	global $wpdb;
-
-	$records = array();
-	$base    = get_option( 'wpseo-premium-redirects-base' );
-	if ( is_array( $base ) ) {
-		foreach ( $base as $record ) {
-			if ( is_array( $record ) && ! empty( $record['origin'] ) ) {
-				$records[] = $record;
-			}
-		}
-	}
-	$per_post = $wpdb->get_col( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_yoast_post_redirect_info'" );
-	foreach ( $per_post as $raw ) {
-		$record = maybe_unserialize( $raw );
-		if ( is_array( $record ) && ! empty( $record['origin'] ) ) {
-			$records[] = $record;
-		}
-	}
-
-	$data     = trafficflow_redirects_data();
-	$existing = array();
-	foreach ( $data['rules'] as $r ) {
-		$existing[ rtrim( $r['source'], '/' ) . ( empty( $r['regex'] ) ? '' : '|rx' ) ] = true;
-	}
-
-	$imported = 0;
-	$skipped  = 0;
-
-	foreach ( $records as $record ) {
-		$origin = $record['origin'];
-		$type   = isset( $record['type'] ) ? (int) $record['type'] : 301;
-		$format = isset( $record['format'] ) ? $record['format'] : 'plain';
-		$target = isset( $record['url'] ) ? $record['url'] : ( isset( $record['target'] ) ? $record['target'] : '' );
-
-		if ( preg_match( '#^https?://([^/]+)#', $origin, $m ) && ! trafficflow_redirects_is_own_host( $m[1] ) ) {
-			continue;
-		}
-
-		if ( 'regex' === $format ) {
-			$pattern = preg_replace( '#^https?://[^/]+#', '', $origin );
-			if ( '' === $pattern || '/' !== $pattern[0] ) {
-				$pattern = '/' . ltrim( $pattern, '/' );
-			}
-			$rule = array(
-				'source' => '#^' . $pattern . '$#',
-				'target' => trafficflow_redirects_normalize_path( $target ),
-				'status' => $type,
-				'regex'  => true,
-			);
-			$dedupe = $rule['source'] . '|rx';
-		} else {
-			$source = rtrim( trafficflow_redirects_normalize_path( $origin ), '/' );
-			if ( '' === $source || '/' === $source ) {
-				continue;
-			}
-			if ( 410 === $type ) {
-				$rule = array(
-					'source' => $source,
-					'target' => '',
-					'status' => 410,
-					'regex'  => false,
-				);
-			} else {
-				$dest = trafficflow_redirects_normalize_path( $target );
-				if ( rtrim( $dest, '/' ) === $source ) {
-					continue;
-				}
-				$rule = array(
-					'source' => $source,
-					'target' => trafficflow_redirects_add_slash( $dest ),
-					'status' => $type,
-					'regex'  => false,
-				);
-			}
-			$dedupe = $source;
-		}
-
-		if ( isset( $existing[ $dedupe ] ) ) {
-			++$skipped;
-			continue;
-		}
-		$existing[ $dedupe ] = true;
-		$rule['enabled']     = true;
-		$rule['id']          = $data['next_id'];
-		$data['rules'][ $data['next_id'] ] = $rule;
-		++$data['next_id'];
-		++$imported;
-	}
-
-	trafficflow_redirects_save( $data );
-
-	return array(
-		'imported' => $imported,
-		'skipped'  => $skipped,
-	);
-}
-
-/* ============================================================
  * Admin UI
  * ============================================================ */
 
@@ -445,14 +270,8 @@ function trafficflow_redirects_admin_page() {
 	submit_button( $edit ? 'Update redirect' : 'Add redirect' );
 	echo '</form>';
 
-	// Import + search.
-	echo '<hr><form method="post" style="display:inline-block;margin-right:20px">';
-	wp_nonce_field( 'trafficflow_redirects_import' );
-	echo '<input type="hidden" name="trafficflow_redirects_action" value="import">';
-	submit_button( 'Import legacy Yoast redirects', 'secondary', 'submit', false );
-	echo ' <span style="color:#666">merges rules still in the Yoast DB</span></form>';
-
-	echo '<form method="get" style="display:inline-block"><input type="hidden" name="page" value="trafficflow-redirects">';
+	// Search.
+	echo '<hr><form method="get" style="display:inline-block"><input type="hidden" name="page" value="trafficflow-redirects">';
 	printf( '<input type="search" name="s" value="%s" placeholder="Search source/target"> ', esc_attr( $search ) );
 	submit_button( 'Search', 'secondary', '', false );
 	echo '</form>';
@@ -503,7 +322,7 @@ function trafficflow_redirects_admin_page() {
 }
 
 /**
- * Handle add/update/delete/import POST + GET actions.
+ * Handle add/update/delete POST + GET actions.
  *
  * @return string Notice message.
  */
@@ -551,37 +370,5 @@ function trafficflow_redirects_handle_actions() {
 		}
 	}
 
-	if ( 'import' === $action && check_admin_referer( 'trafficflow_redirects_import' ) ) {
-		$r = trafficflow_redirects_import_from_yoast();
-		return sprintf( 'Imported %d Yoast redirects (%d already present).', $r['imported'], $r['skipped'] );
-	}
-
 	return '';
-}
-
-if ( defined( 'WP_CLI' ) && WP_CLI ) {
-	WP_CLI::add_command(
-		'trafficflow redirects',
-		/**
-		 * Manages the path-based redirect rules.
-		 *
-		 * ## EXAMPLES
-		 *
-		 *     # Import the legacy Yoast redirects
-		 *     $ wp trafficflow redirects import
-		 */
-		new class() {
-			/**
-			 * Import legacy Yoast redirects, skipping those already present.
-			 *
-			 * ## EXAMPLES
-			 *
-			 *     wp trafficflow redirects import
-			 */
-			public function import() {
-				$r = trafficflow_redirects_import_from_yoast();
-				WP_CLI::success( sprintf( 'Imported %d (%d already present). Total: %d.', $r['imported'], $r['skipped'], count( trafficflow_redirects_data()['rules'] ) ) );
-			}
-		}
-	);
 }

@@ -17,56 +17,6 @@ function redirects_test_compile( array $rules ): array {
 	return trafficflow_redirects_compiled( true );
 }
 
-dataset(
-	'paths',
-	[
-		'full URL'                => [ 'https://www.example.ch/alt/seite/', '/alt/seite/' ],
-		'missing leading slash'   => [ 'alt/seite', '/alt/seite' ],
-		'double slashes'          => [ '//alt///seite', '/alt/seite' ],
-		'blank'                   => [ '   ', '/' ],
-		'host only'               => [ 'https://www.example.ch', '/' ],
-		'surrounding white space' => [ ' /alt/ ', '/alt/' ],
-	]
-);
-
-it( 'normalises a path or URL to a path', fn( string $value, string $expected ) => expect( trafficflow_redirects_normalize_path( $value ) )->toBe( $expected ) )->with( 'paths' );
-
-dataset(
-	'slashes',
-	[
-		'plain path'         => [ '/neu', '/neu/' ],
-		'already slashed'    => [ '/neu/', '/neu/' ],
-		'root'               => [ '/', '/' ],
-		'empty'              => [ '', '/' ],
-		'file'               => [ '/files/flyer.pdf', '/files/flyer.pdf' ],
-		'query string'       => [ '/shop?cat=1', '/shop?cat=1' ],
-		'fragment'           => [ '/faq#versand', '/faq#versand' ],
-		'regex back-reference' => [ '/neu/$1', '/neu/$1' ],
-	]
-);
-
-it( 'adds a trailing slash only to plain paths', fn( string $path, string $expected ) => expect( trafficflow_redirects_add_slash( $path ) )->toBe( $expected ) )->with( 'slashes' );
-
-it(
-	'treats the domain of the home URL and its subdomains as own hosts',
-	function () {
-		expect( trafficflow_redirects_is_own_host( 'example.ch' ) )->toBeTrue()
-			->and( trafficflow_redirects_is_own_host( 'WWW.EXAMPLE.CH' ) )->toBeTrue()
-			->and( trafficflow_redirects_is_own_host( 'test.dev.example.ch' ) )->toBeTrue()
-			->and( trafficflow_redirects_is_own_host( 'notexample.ch' ) )->toBeFalse()
-			->and( trafficflow_redirects_is_own_host( 'example.de' ) )->toBeFalse();
-	}
-);
-
-it(
-	'adds alias domains through the filter',
-	function () {
-		$GLOBALS['redirects_test']['filters']['trafficflow_redirects_own_domains'] = fn( array $domains ) => [ ...$domains, 'Example.de' ];
-
-		expect( trafficflow_redirects_is_own_host( 'www.example.de' ) )->toBeTrue();
-	}
-);
-
 it(
 	'compiles plain rules by path without trailing slash, and regex rules in order',
 	function () {
