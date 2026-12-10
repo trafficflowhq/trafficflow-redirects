@@ -71,8 +71,11 @@ function trafficflow_redirects_clean_path( string $value, array $own_hosts, bool
 			return $value;
 		}
 		$value = '' === $url[2] ? '/' : $url[2];
-	} elseif ( preg_match( '#^([^/?\#:]+)(.*)$#', $value, $url ) && in_array( (string) preg_replace( '/^www\./', '', strtolower( $url[1] ) ), $own_hosts, true ) ) {
+	} elseif ( preg_match( '#^([^/?\#]+)(.*)$#', $value, $url ) && trafficflow_redirects_is_domain( $url[1] ) ) {
 		// Pasted without https://, such as www.example.ch/old-page.
+		if ( ! in_array( (string) preg_replace( '/^www\.|:\d+$/', '', strtolower( $url[1] ) ), $own_hosts, true ) ) {
+			return 'https://' . $value;
+		}
 		$value = '' === $url[2] ? '/' : $url[2];
 	}
 
@@ -90,6 +93,39 @@ function trafficflow_redirects_clean_path( string $value, array $own_hosts, bool
 	}
 
 	return $path . $rest;
+}
+
+/**
+ * Whether the first part of a typed address is a domain, such as example.de or www.example.ch:8080.
+ *
+ * File names such as index.php or old.html are not: their ending is a file type, not a top-level domain.
+ *
+ * @param string $part Text before the first slash.
+ * @return bool
+ */
+function trafficflow_redirects_is_domain( string $part ): bool {
+	if ( ! preg_match( '/^(?:[a-z0-9-]+\.)+([a-z]{2,})(?::\d+)?$/i', $part, $match ) ) {
+		return false;
+	}
+	return ! in_array( strtolower( $match[1] ), [ 'php', 'html', 'htm', 'shtml', 'asp', 'aspx', 'jsp', 'cgi', 'pl', 'pdf', 'xml', 'txt' ], true );
+}
+
+/**
+ * A path as a browser sends it: characters outside printable ASCII percent-encoded, %xx sequences kept.
+ *
+ * The site matches patterns against the request as sent, so checks and «Test a URL» compare the same form.
+ *
+ * @param string $path Path, typed or from a rule.
+ * @return string
+ */
+function trafficflow_redirects_request_path( string $path ): string {
+	return (string) preg_replace_callback(
+		'/[^\x21-\x7E]/',
+		static function ( array $char ): string {
+			return rawurlencode( $char[0] );
+		},
+		$path
+	);
 }
 
 /**
@@ -211,7 +247,7 @@ function trafficflow_redirects_follow( string $path, array $compiled ): array {
 	$seen = [ trafficflow_redirects_path_key( $path ) => true ];
 
 	for ( $step = 0; $step < TRAFFICFLOW_REDIRECTS_MAX_HOPS; $step++ ) {
-		$hit = trafficflow_redirects_match( $path, $compiled );
+		$hit = trafficflow_redirects_match( trafficflow_redirects_request_path( $path ), $compiled );
 		if ( null === $hit ) {
 			return [
 				'hops' => $hops,
