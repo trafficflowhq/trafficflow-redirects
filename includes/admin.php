@@ -107,7 +107,7 @@ function trafficflow_redirects_list_args( $query ) {
 /**
  * URL of the list with the current search, filters, sorting and page.
  *
- * @param array<string, string|int> $extra More query arguments.
+ * @param array<string, string|int|false> $extra More query arguments; false removes one.
  * @return string
  */
 function trafficflow_redirects_list_url( $extra = [] ) {
@@ -283,7 +283,12 @@ function trafficflow_redirects_admin_page() {
 
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list state, sanitized in trafficflow_redirects_list_args().
 	$args  = trafficflow_redirects_list_args( $_GET );
-	$table = new TrafficFlow_Redirects_List_Table( trafficflow_redirects_list_rules( $rules, $args ), $edit_id ? $edit_id : (int) ( $saved['id'] ?? 0 ) );
+	$table = new TrafficFlow_Redirects_List_Table(
+		trafficflow_redirects_list_rules( $rules, $args ),
+		$edit_id ? $edit_id : (int) ( $saved['id'] ?? 0 ),
+		$args,
+		trafficflow_redirects_list_counts( $rules )
+	);
 	$table->prepare_items();
 
 	echo '<div class="wrap trafficflow-redirects">';
@@ -316,8 +321,9 @@ function trafficflow_redirects_admin_page() {
 
 	echo '<form method="get">';
 	echo '<input type="hidden" name="page" value="trafficflow-redirects">';
+	$table->views();
 	foreach ( $args as $name => $value ) {
-		if ( 's' !== $name && 'paged' !== $name ) {
+		if ( in_array( $name, [ 'orderby', 'order', 'view' ], true ) ) {
 			printf( '<input type="hidden" name="%s" value="%s">', esc_attr( $name ), esc_attr( (string) $value ) );
 		}
 	}

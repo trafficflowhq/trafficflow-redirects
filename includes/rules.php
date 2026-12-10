@@ -438,22 +438,77 @@ function trafficflow_redirects_sort_keys(): array {
 }
 
 /**
- * The rules for the list: those whose source or target contains the search text, sorted by the chosen column (A → Z
- * by default, Z → A with order=desc), newest first without a choice and among equal values.
+ * Whether a rule passes the filters of the list: view (active, disabled), status (301 …), type (path, regex) and
+ * the search text in source or target.
+ *
+ * @param array<string, mixed>      $rule A stored rule.
+ * @param array<string, string|int> $args List state from trafficflow_redirects_list_args().
+ * @return bool
+ */
+function trafficflow_redirects_list_keeps( array $rule, array $args ): bool {
+	$active = ! isset( $rule['enabled'] ) || (bool) $rule['enabled'];
+	$view   = (string) ( $args['view'] ?? '' );
+	$status = (string) ( $args['status'] ?? '' );
+	$type   = (string) ( $args['type'] ?? '' );
+	$search = (string) ( $args['s'] ?? '' );
+
+	if ( ( 'active' === $view && ! $active ) || ( 'disabled' === $view && $active ) ) {
+		return false;
+	}
+	if ( '' !== $status && (int) $status !== (int) $rule['status'] ) {
+		return false;
+	}
+	if ( ( 'path' === $type && ! empty( $rule['regex'] ) ) || ( 'regex' === $type && empty( $rule['regex'] ) ) ) {
+		return false;
+	}
+
+	return '' === $search || false !== stripos( (string) $rule['source'], $search ) || false !== stripos( (string) $rule['target'], $search );
+}
+
+/**
+ * How many rules each view, status and type has, for the links and dropdowns above the list.
+ *
+ * @param array<int, array<string, mixed>> $rules Stored rules.
+ * @return array{view: array<string, int>, status: array<int, int>, type: array<string, int>}
+ */
+function trafficflow_redirects_list_counts( array $rules ): array {
+	$counts = [
+		'view'   => [
+			'all'      => count( $rules ),
+			'active'   => 0,
+			'disabled' => 0,
+		],
+		'status' => array_fill_keys( TRAFFICFLOW_REDIRECTS_STATUSES, 0 ),
+		'type'   => [
+			'path'  => 0,
+			'regex' => 0,
+		],
+	];
+	foreach ( $rules as $rule ) {
+		++$counts['view'][ ! isset( $rule['enabled'] ) || $rule['enabled'] ? 'active' : 'disabled' ];
+		++$counts['type'][ empty( $rule['regex'] ) ? 'path' : 'regex' ];
+		if ( isset( $counts['status'][ (int) $rule['status'] ] ) ) {
+			++$counts['status'][ (int) $rule['status'] ];
+		}
+	}
+	return $counts;
+}
+
+/**
+ * The rules for the list: those that pass the filters and the search, sorted by the chosen column (A → Z by
+ * default, Z → A with order=desc), newest first without a choice and among equal values.
  *
  * @param array<int, array<string, mixed>> $rules Stored rules, keyed by ID.
- * @param array<string, string|int>        $args  List state from trafficflow_redirects_list_args(): s, orderby, order.
+ * @param array<string, string|int>        $args  List state from trafficflow_redirects_list_args().
  * @return list<array<string, mixed>> Rules, each with its ID.
  */
 function trafficflow_redirects_list_rules( array $rules, array $args ): array {
-	$search = (string) ( $args['s'] ?? '' );
-	$list   = [];
+	$list = [];
 	foreach ( $rules as $id => $rule ) {
 		$rule['id'] = (int) ( $rule['id'] ?? $id );
-		if ( '' !== $search && false === stripos( (string) $rule['source'], $search ) && false === stripos( (string) $rule['target'], $search ) ) {
-			continue;
+		if ( trafficflow_redirects_list_keeps( $rule, $args ) ) {
+			$list[] = $rule;
 		}
-		$list[] = $rule;
 	}
 
 	$keys = trafficflow_redirects_sort_keys();
