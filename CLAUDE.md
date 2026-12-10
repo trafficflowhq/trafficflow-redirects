@@ -17,7 +17,14 @@ The rules below come from the kingnature and Lenn & Lucy `CLAUDE.md` files. When
     composer lint:php && composer phpstan && composer test:php && git push
     ```
 
+- A change to the front end, the admin page or WP-CLI also runs the integration and E2E tests on the wp-env site (start and seed: [tests/README.md](tests/README.md)):
+
+    ```bash
+    composer test:integration && pnpm test:e2e
+    ```
+
 - No push when a check did not run or a tool is missing (`vendor/`, `node_modules/`).
+- GitHub Actions: workflows `Lint`, `Test`, `Build`, `Release`, named as in Lenn & Lucy: jobs «area + what (tool)», test jobs «language + layer (tool, target)», no configuration details in names.
 - `phpcs:ignore` only for one named sniff with a reason (`-- …`), never file-wide. The frozen findings in `phpcs.xml.dist` and `phpstan-baseline.neon` only shrink.
 - Before every commit, check whether the change needs a new or changed test (unit, integration, E2E: [tests/README.md](tests/README.md)) and whether the README needs an update. When neither is needed, confirm it rather than assume it.
 
@@ -39,6 +46,8 @@ The rules below come from the kingnature and Lenn & Lucy `CLAUDE.md` files. When
 ## Pull requests
 
 - One branch per task, cut from the latest `trunk`: `add/`, `fix/`, `update/`, `refactor/`, `test/` + slug.
+- The PR title has the same `[Prefix] Summary` form as a commit subject, without `(#NN)`.
+- A review finding is fixed in the PR it belongs to, never in a separate PR, while that PR is open.
 - Every PR has its author as assignee and at least one label from the repo's list (`gh label list`) that says what kind of change it is: `Bug`, `Enhancement`, `Maintenance`, `Testing`, `Dependencies`, `SEO`, `Security`, `Regression`. Never create a new label without asking.
 
     ```bash
@@ -57,6 +66,7 @@ The rules below come from the kingnature and Lenn & Lucy `CLAUDE.md` files. When
     ```
 
 - Merge when `gh pr checks <n>` passed on the PR's current head and GitHub reports no conflict.
+- A stacked PR (based on another PR) merges only through GitHub's asynchronous merge endpoint, as a squash with subject `<PR title> (#NN)`; `gh pr merge` refuses it.
 
 ## Releases
 
