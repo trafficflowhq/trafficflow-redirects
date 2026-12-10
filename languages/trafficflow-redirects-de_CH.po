@@ -1,0 +1,435 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: TrafficFlow Redirects 2.1.0\n"
+"Language: de_CH\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: trafficflow-redirects\n"
+
+msgid "TrafficFlow Redirects"
+msgstr "TrafficFlow Redirects"
+
+msgid "Lightweight, path-based 301/302/410 redirect manager with an admin UI. Host-agnostic — rules match on the request path, so they apply to every domain served by this install. Keeps the query string of the request, such as campaign parameters."
+msgstr "Schlanke, pfadbasierte 301-, 302- und 410-Weiterleitungen mit Verwaltungsseite. Regeln greifen auf den Pfad der Anfrage, also auf jeder Domain dieser Installation. Der Query-String der Anfrage, etwa Kampagnenparameter, bleibt erhalten."
+
+msgid "TrafficFlow GmbH"
+msgstr "TrafficFlow GmbH"
+
+msgid "https://trafficflow.ch/"
+msgstr "https://trafficflow.ch/"
+
+msgid "Redirects"
+msgstr "Weiterleitungen"
+
+msgid "Redirect added."
+msgstr "Weiterleitung hinzugefügt."
+
+msgid "Redirect updated."
+msgstr "Weiterleitung aktualisiert."
+
+msgid "Redirect deleted."
+msgstr "Weiterleitung gelöscht."
+
+msgid "Redirect switched on."
+msgstr "Weiterleitung eingeschaltet."
+
+msgid "Redirect switched off."
+msgstr "Weiterleitung ausgeschaltet."
+
+msgid "%d redirect switched on."
+msgid_plural "%d redirects switched on."
+msgstr[0] "%d Weiterleitung eingeschaltet."
+msgstr[1] "%d Weiterleitungen eingeschaltet."
+
+msgid "%d redirect switched off."
+msgid_plural "%d redirects switched off."
+msgstr[0] "%d Weiterleitung ausgeschaltet."
+msgstr[1] "%d Weiterleitungen ausgeschaltet."
+
+msgid "%d redirect deleted."
+msgid_plural "%d redirects deleted."
+msgstr[0] "%d Weiterleitung gelöscht."
+msgstr[1] "%d Weiterleitungen gelöscht."
+
+msgid "No redirects selected. Tick the redirects to change first."
+msgstr "Keine Weiterleitungen ausgewählt. Zuerst die gewünschten Weiterleitungen ankreuzen."
+
+msgid "No bulk action chosen. Choose Enable, Disable or Delete first."
+msgstr "Keine Mehrfachaktion gewählt. Zuerst «Einschalten», «Ausschalten» oder «Löschen» wählen."
+
+msgid "Add redirect"
+msgstr "Weiterleitung hinzufügen"
+
+msgid "Test a URL"
+msgstr "URL testen"
+
+msgid "Saved as %1$s → %2$s (%3$d)."
+msgstr "Gespeichert als %1$s → %2$s (%3$d)."
+
+msgid "Search redirects"
+msgstr "Weiterleitungen durchsuchen"
+
+msgid "«Last used» counts the visits a rule redirects from now on. Visits a page cache answers are not counted."
+msgstr "«Zuletzt genutzt» zählt ab jetzt die Besuche, die eine Regel weiterleitet. Besuche, die ein Seiten-Cache beantwortet, zählen nicht."
+
+msgid "«Last used» counts the visits a rule redirected since %s. Visits a page cache answers are not counted."
+msgstr "«Zuletzt genutzt» zählt die Besuche, die eine Regel seit dem %s weitergeleitet hat. Besuche, die ein Seiten-Cache beantwortet, zählen nicht."
+
+msgid "Edit redirect"
+msgstr "Weiterleitung bearbeiten"
+
+msgid "Rule #%d, highlighted in the list below."
+msgstr "Regel #%d, in der Liste unten hervorgehoben."
+
+msgid "A rule matches the path on every domain of this site."
+msgstr "Eine Regel greift auf den Pfad, auf jeder Domain dieser Website."
+
+msgid "Source path"
+msgstr "Quellpfad"
+
+msgid "/old-url/ or #^/pattern$#"
+msgstr "/alte-url/ oder #^/muster$#"
+
+msgid "Target"
+msgstr "Ziel"
+
+msgid "/new-url/ (empty for 410)"
+msgstr "/neue-url/ (leer für 410)"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Nothing was saved."
+msgstr "Nichts wurde gespeichert."
+
+msgid "Check before saving. The rule is not saved yet: change it, or choose «Save anyway»."
+msgstr "Vor dem Speichern prüfen. Die Regel ist noch nicht gespeichert: anpassen oder «Trotzdem speichern» wählen."
+
+msgid "Regex"
+msgstr "Regex"
+
+msgid "(PCRE, the target may use %s)"
+msgstr "(PCRE, das Ziel darf %s verwenden)"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Save anyway"
+msgstr "Trotzdem speichern"
+
+msgid "Update redirect"
+msgstr "Weiterleitung aktualisieren"
+
+msgid "Delete %d redirect?"
+msgid_plural "Delete %d redirects?"
+msgstr[0] "%d Weiterleitung löschen?"
+msgstr[1] "%d Weiterleitungen löschen?"
+
+msgid "These rules will be deleted. Their source paths then answer like any other address of the site, often with «Page not found»."
+msgstr "Diese Regeln werden gelöscht. Ihre Quellpfade antworten danach wie jede andere Adresse der Website, oft mit «Seite nicht gefunden»."
+
+msgid "Delete redirect"
+msgid_plural "Delete redirects"
+msgstr[0] "Weiterleitung löschen"
+msgstr[1] "Weiterleitungen löschen"
+
+msgid "Shows the redirects a visitor of this address goes through. Switched-off rules are skipped, as on the site."
+msgstr "Zeigt die Weiterleitungen, die ein Besuch dieser Adresse durchläuft. Ausgeschaltete Regeln zählen nicht, wie auf der Website."
+
+msgid "URL or path"
+msgstr "URL oder Pfad"
+
+msgid "/old-url/ or https://…"
+msgstr "/alte-url/ oder https://…"
+
+msgid "Test"
+msgstr "Testen"
+
+msgid "Enter a URL or a path of this site."
+msgstr "Eine URL oder einen Pfad dieser Website eingeben."
+
+msgid "Enter an address, not a pattern: for example /produkt/old/."
+msgstr "Eine Adresse eingeben, kein Muster, zum Beispiel /produkt/alt/."
+
+msgid "This address is on another domain. Rules only catch addresses of this site."
+msgstr "Diese Adresse liegt auf einer anderen Domain. Regeln greifen nur auf Adressen dieser Website."
+
+msgid "Nothing to test."
+msgstr "Nichts zu testen."
+
+msgid "Result"
+msgstr "Ergebnis"
+
+msgid "rule #%d"
+msgstr "Regel #%d"
+
+msgid "Gone"
+msgstr "Entfernt"
+
+msgid "Loop or too many redirects in a row: browsers stop with an error. Fix one of the rules above."
+msgstr "Schleife oder zu viele Weiterleitungen hintereinander: Browser brechen mit einem Fehler ab. Eine der Regeln oben korrigieren."
+
+msgid "Ends with 410 Gone."
+msgstr "Endet mit 410 Entfernt."
+
+msgid "Leaves this site for %s."
+msgstr "Verlässt die Website nach %s."
+
+msgid "The homepage is never redirected."
+msgstr "Die Startseite wird nie weitergeleitet."
+
+msgid "No rule matches. WordPress answers this address itself."
+msgstr "Keine Regel greift. WordPress beantwortet diese Adresse selbst."
+
+msgid "Ends at %s, where no rule matches."
+msgstr "Endet bei %s, wo keine Regel greift."
+
+msgid "A chain of %d redirects: point the first rule straight at the end, so visitors and search engines save a step."
+msgid_plural "A chain of %d redirects: point the first rule straight at the end, so visitors and search engines save a step."
+msgstr[0] "Eine Kette aus %d Weiterleitung: die erste Regel direkt auf das Ende richten, das spart Besuchern und Suchmaschinen einen Schritt."
+msgstr[1] "Eine Kette aus %d Weiterleitungen: die erste Regel direkt auf das Ende richten, das spart Besuchern und Suchmaschinen einen Schritt."
+
+msgid "Rule #%d would catch it, but it is switched off."
+msgstr "Regel #%d würde greifen, ist aber ausgeschaltet."
+
+msgid "Moved Permanently"
+msgstr "Dauerhaft verschoben"
+
+msgid "Found"
+msgstr "Vorübergehend verschoben"
+
+msgid "Temporary Redirect"
+msgstr "Vorübergehend umgeleitet"
+
+msgid "Cannot read %s."
+msgstr "%s kann nicht gelesen werden."
+
+msgid "Expected the JSON of an export, or CSV with a header row that names source."
+msgstr "Erwartet wird das JSON eines Exports oder CSV mit einer Kopfzeile, die source enthält."
+
+msgid "Dry run, nothing saved: %1$d to add, %2$d to skip. Run again with --go to add them."
+msgstr "Probelauf, nichts gespeichert: %1$d hinzuzufügen, %2$d zu überspringen. Mit --go erneut ausführen, um sie hinzuzufügen."
+
+msgid "Nothing to add, %d skipped."
+msgstr "Nichts hinzuzufügen, %d übersprungen."
+
+msgid "Added %1$d rules, skipped %2$d."
+msgstr "%1$d Regeln hinzugefügt, %2$d übersprungen."
+
+msgid "No problems in %d rules."
+msgstr "Keine Probleme in %d Regeln."
+
+msgid "%1$d problems in %2$d rules."
+msgstr "%1$d Probleme in %2$d Regeln."
+
+msgctxt "redirects"
+msgid "All"
+msgstr "Alle"
+
+msgid "Disabled"
+msgstr "Ausgeschaltet"
+
+msgid "Filter by status"
+msgstr "Nach Status filtern"
+
+msgid "All statuses"
+msgstr "Alle Status"
+
+msgid "Filter by type"
+msgstr "Nach Typ filtern"
+
+msgid "All types"
+msgstr "Alle Typen"
+
+msgid "Path"
+msgstr "Pfad"
+
+msgid "Filter"
+msgstr "Filtern"
+
+msgid "Clear filters"
+msgstr "Filter zurücksetzen"
+
+msgid "%1$d of %2$d redirects"
+msgstr "%1$d von %2$d Weiterleitungen"
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Last used"
+msgstr "Zuletzt genutzt"
+
+msgid "Enable"
+msgstr "Einschalten"
+
+msgid "Disable"
+msgstr "Ausschalten"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Select bulk action"
+msgstr "Mehrfachaktion wählen"
+
+msgid "Bulk actions"
+msgstr "Mehrfachaktionen"
+
+msgid "Apply"
+msgstr "Übernehmen"
+
+msgid "Table ordered by %s."
+msgstr "Tabelle sortiert nach %s."
+
+msgid "No redirects yet."
+msgstr "Noch keine Weiterleitungen."
+
+msgid "No redirects match."
+msgstr "Keine Weiterleitung passt."
+
+msgid "Select %s"
+msgstr "%s auswählen"
+
+msgid "(highlighted)"
+msgstr "(hervorgehoben)"
+
+msgid "Edit redirect %s"
+msgstr "Weiterleitung %s bearbeiten"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Disable redirect %s"
+msgstr "Weiterleitung %s ausschalten"
+
+msgid "Enable redirect %s"
+msgstr "Weiterleitung %s einschalten"
+
+msgid "Delete redirect %s"
+msgstr "Weiterleitung %s löschen"
+
+msgid "Delete the redirect %s?"
+msgstr "Die Weiterleitung %s löschen?"
+
+msgid "Active: %s"
+msgstr "Aktiv: %s"
+
+msgid "On"
+msgstr "Ein"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "No target"
+msgstr "Kein Ziel"
+
+msgid "Enter a source path."
+msgstr "Einen Quellpfad eingeben."
+
+msgid "Choose a status: 301, 302, 307 or 410."
+msgstr "Einen Status wählen: 301, 302, 307 oder 410."
+
+msgid "Enter a target, or choose 410 Gone."
+msgstr "Ein Ziel eingeben oder 410 Entfernt wählen."
+
+msgid "This pattern is not valid. Wrap it in # and check the brackets, for example #^/old/(.*)$#."
+msgstr "Dieses Muster ist ungültig. Es in # einschliessen und die Klammern prüfen, zum Beispiel #^/alt/(.*)$#."
+
+msgid "This looks like a pattern. Tick Regex, or enter a plain path."
+msgstr "Das sieht nach einem Muster aus. «Regex» ankreuzen oder einen einfachen Pfad eingeben."
+
+msgid "This address is on another domain. A rule matches paths on this site, on every domain it serves."
+msgstr "Diese Adresse liegt auf einer anderen Domain. Eine Regel greift auf Pfade dieser Website, auf jeder ihrer Domains."
+
+msgid "A source matches the path only. Remove everything from the ? or # on. Parameters in the visitor's link, such as utm_source, are passed on automatically."
+msgstr "Eine Quelle vergleicht nur den Pfad. Alles ab ? oder # entfernen. Parameter im Link der Besucher, etwa utm_source, werden automatisch weitergegeben."
+
+msgid "The homepage cannot be redirected."
+msgstr "Die Startseite kann nicht weitergeleitet werden."
+
+msgid "Rule #%d already redirects this path."
+msgstr "Regel #%d leitet diesen Pfad bereits weiter."
+
+msgid "The target matches this pattern again, so visitors would loop."
+msgstr "Das Ziel passt wieder auf dieses Muster, Besucher würden im Kreis geleitet."
+
+msgid "Source and target are the same."
+msgstr "Quelle und Ziel sind gleich."
+
+msgid "Loop: rule #%d sends visitors back to this path."
+msgstr "Schleife: Regel #%d schickt Besucher zurück auf diesen Pfad."
+
+msgid "The target ends in a redirect loop between rules #%s. Fix those rules first."
+msgstr "Das Ziel endet in einer Schleife zwischen den Regeln #%s. Zuerst diese Regeln korrigieren."
+
+msgid "A published page lives at %s. The redirect will hide it."
+msgstr "Unter %s liegt eine veröffentlichte Seite. Die Weiterleitung wird sie verdecken."
+
+msgid "Rule #%1$d answers %2$s with 410 Gone. Choose 410 here too, or another target."
+msgstr "Regel #%1$d beantwortet %2$s mit 410 Entfernt. Auch hier 410 wählen oder ein anderes Ziel."
+
+msgid "Chain: rule #%1$d redirects %2$s again to %3$s. Point straight to %3$s."
+msgstr "Kette: Regel #%1$d leitet %2$s weiter nach %3$s. Direkt auf %3$s zeigen."
+
+msgid "No published page found at %1$s (the site answers %2$d)."
+msgstr "Unter %1$s ist keine veröffentlichte Seite (die Website antwortet %2$d)."
+
+msgid "The site redirects %1$s to %2$s. Point straight to %2$s."
+msgstr "Die Website leitet %1$s nach %2$s weiter. Direkt auf %2$s zeigen."
+
+msgid "Never"
+msgstr "Nie"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] "vor %d Tag"
+msgstr[1] "vor %d Tagen"
+
+msgid "%d week ago"
+msgid_plural "%d weeks ago"
+msgstr[0] "vor %d Woche"
+msgstr[1] "vor %d Wochen"
+
+msgid "%d month ago"
+msgid_plural "%d months ago"
+msgstr[0] "vor %d Monat"
+msgstr[1] "vor %d Monaten"
+
+msgid "%d year ago"
+msgid_plural "%d years ago"
+msgstr[0] "vor %d Jahr"
+msgstr[1] "vor %d Jahren"
+
+msgid "Not a rule."
+msgstr "Keine Regel."
+
+msgid "The pattern is not valid, so the rule never runs."
+msgstr "Das Muster ist ungültig, die Regel greift deshalb nie."
+
+msgid "The source contains ? or #, a request path never does. Remove everything from the ? or # on."
+msgstr "Die Quelle enthält ? oder #, ein Anfragepfad nie. Alles ab ? oder # entfernen."
+
+msgid "Rule #%d redirects the same path and wins."
+msgstr "Regel #%d leitet denselben Pfad weiter und gewinnt."
+
+msgid "Visitors go round in circles: %s."
+msgstr "Besucher drehen sich im Kreis: %s."
+
+msgid "%1$d redirects in a row (%2$s). Point this rule at %3$s."
+msgstr "%1$d Weiterleitungen hintereinander (%2$s). Diese Regel auf %3$s richten."
+
+msgid "a target, or make it 410 Gone"
+msgstr "ein Ziel richten oder 410 Entfernt wählen"

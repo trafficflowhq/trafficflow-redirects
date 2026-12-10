@@ -259,35 +259,35 @@ function trafficflow_redirects_errors( array $rule, array $rules, int $id = 0 ):
 	$errors = [];
 
 	if ( '' === $source ) {
-		$errors[] = 'Enter a source path.';
+		$errors[] = __( 'Enter a source path.', 'trafficflow-redirects' );
 	}
 	if ( ! in_array( $status, TRAFFICFLOW_REDIRECTS_STATUSES, true ) ) {
-		$errors[] = 'Choose a status: 301, 302, 307 or 410.';
+		$errors[] = __( 'Choose a status: 301, 302, 307 or 410.', 'trafficflow-redirects' );
 	} elseif ( 410 !== $status && '' === $target ) {
-		$errors[] = 'Enter a target, or choose 410 Gone.';
+		$errors[] = __( 'Enter a target, or choose 410 Gone.', 'trafficflow-redirects' );
 	}
 	if ( '' === $source ) {
 		return $errors;
 	}
 
 	if ( $regex && ! trafficflow_redirects_is_pattern( $source ) ) {
-		$errors[] = 'This pattern is not valid. Wrap it in # and check the brackets, for example #^/old/(.*)$#.';
+		$errors[] = __( 'This pattern is not valid. Wrap it in # and check the brackets, for example #^/old/(.*)$#.', 'trafficflow-redirects' );
 		return $errors;
 	}
 	if ( ! $regex && '#' === $source[0] ) {
-		$errors[] = 'This looks like a pattern. Tick Regex, or enter a plain path.';
+		$errors[] = __( 'This looks like a pattern. Tick Regex, or enter a plain path.', 'trafficflow-redirects' );
 		return $errors;
 	}
 	if ( ! $regex && ( '/' !== $source[0] || 0 === strpos( $source, '//' ) ) ) {
-		$errors[] = 'This address is on another domain. A rule matches paths on this site, on every domain it serves.';
+		$errors[] = __( 'This address is on another domain. A rule matches paths on this site, on every domain it serves.', 'trafficflow-redirects' );
 		return $errors;
 	}
 	if ( ! $regex && strcspn( $source, '?#' ) < strlen( $source ) ) {
-		$errors[] = 'A source matches the path only. Remove everything from the ? or # on. Parameters in the visitor\'s link, such as utm_source, are passed on automatically.';
+		$errors[] = __( 'A source matches the path only. Remove everything from the ? or # on. Parameters in the visitor\'s link, such as utm_source, are passed on automatically.', 'trafficflow-redirects' );
 		return $errors;
 	}
 	if ( ! $regex && '/' === trafficflow_redirects_path_key( $source ) ) {
-		$errors[] = 'The homepage cannot be redirected.';
+		$errors[] = __( 'The homepage cannot be redirected.', 'trafficflow-redirects' );
 		return $errors;
 	}
 
@@ -301,7 +301,7 @@ function trafficflow_redirects_errors( array $rule, array $rules, int $id = 0 ):
 			? (string) $other['source'] === $source
 			: trafficflow_redirects_path_key( (string) $other['source'] ) === trafficflow_redirects_path_key( $source );
 		if ( $same ) {
-			$errors[] = sprintf( 'Rule #%d already redirects this path.', (int) $other_id );
+			$errors[] = sprintf( /* translators: %d: rule ID. */ __( 'Rule #%d already redirects this path.', 'trafficflow-redirects' ), (int) $other_id );
 			return $errors;
 		}
 	}
@@ -314,14 +314,14 @@ function trafficflow_redirects_errors( array $rule, array $rules, int $id = 0 ):
 	if ( $regex ) {
 		// A target that the pattern catches again sends the visitor round in circles. $1 … stand for any text.
 		if ( 1 === preg_match( $source, (string) preg_replace( '/\$\{?\d+\}?/', 'x', $target_path ) ) ) {
-			$errors[] = 'The target matches this pattern again, so visitors would loop.';
+			$errors[] = __( 'The target matches this pattern again, so visitors would loop.', 'trafficflow-redirects' );
 		}
 		return $errors;
 	}
 
 	$source_key = trafficflow_redirects_path_key( $source );
 	if ( trafficflow_redirects_path_key( $target_path ) === $source_key ) {
-		$errors[] = 'Source and target are the same.';
+		$errors[] = __( 'Source and target are the same.', 'trafficflow-redirects' );
 		return $errors;
 	}
 
@@ -335,13 +335,13 @@ function trafficflow_redirects_errors( array $rule, array $rules, int $id = 0 ):
 	foreach ( $path['hops'] as $hop ) {
 		$hop_path = trafficflow_redirects_target_path( $hop['target'] );
 		if ( null !== $hop_path && trafficflow_redirects_path_key( $hop_path ) === $source_key ) {
-			$errors[] = sprintf( 'Loop: rule #%d sends visitors back to this path.', $hop['id'] );
+			$errors[] = sprintf( /* translators: %d: rule ID. */ __( 'Loop: rule #%d sends visitors back to this path.', 'trafficflow-redirects' ), $hop['id'] );
 			return $errors;
 		}
 	}
 
 	$ids      = array_unique( array_map( 'intval', array_column( $path['hops'], 'id' ) ) );
-	$errors[] = sprintf( 'The target ends in a redirect loop between rules #%s. Fix those rules first.', implode( ', #', $ids ) );
+	$errors[] = sprintf( /* translators: %s: rule IDs, such as 4, #9. */ __( 'The target ends in a redirect loop between rules #%s. Fix those rules first.', 'trafficflow-redirects' ), implode( ', #', $ids ) );
 
 	return $errors;
 }
@@ -366,7 +366,7 @@ function trafficflow_redirects_warnings( array $rule, array $rules, int $id, cal
 	$warnings = [];
 
 	if ( ! $regex && $has_content( $source ) ) {
-		$warnings[] = sprintf( 'A published page lives at %s. The redirect will hide it.', $source );
+		$warnings[] = sprintf( /* translators: %s: path. */ __( 'A published page lives at %s. The redirect will hide it.', 'trafficflow-redirects' ), $source );
 	}
 
 	$target_path = 410 === (int) $rule['status'] ? null : trafficflow_redirects_target_path( $target );
@@ -381,9 +381,9 @@ function trafficflow_redirects_warnings( array $rule, array $rules, int $id, cal
 		$first = $chain['hops'][0];
 		$last  = $chain['hops'][ count( $chain['hops'] ) - 1 ];
 		if ( 410 === $last['status'] ) {
-			$warnings[] = sprintf( 'Rule #%d answers %s with 410 Gone. Choose 410 here too, or another target.', $last['id'], $target );
+			$warnings[] = sprintf( /* translators: 1: rule ID, 2: path. */ __( 'Rule #%1$d answers %2$s with 410 Gone. Choose 410 here too, or another target.', 'trafficflow-redirects' ), $last['id'], $target );
 		} else {
-			$warnings[] = sprintf( 'Chain: rule #%1$d redirects %2$s again to %3$s. Point straight to %3$s.', $first['id'], $target, $last['target'] );
+			$warnings[] = sprintf( /* translators: 1: rule ID, 2: path, 3: path at the end of the chain. */ __( 'Chain: rule #%1$d redirects %2$s again to %3$s. Point straight to %3$s.', 'trafficflow-redirects' ), $first['id'], $target, $last['target'] );
 		}
 		return $warnings;
 	}
@@ -394,9 +394,9 @@ function trafficflow_redirects_warnings( array $rule, array $rules, int $id, cal
 	}
 	$code = (int) $answer['code'];
 	if ( 404 === $code || 410 === $code ) {
-		$warnings[] = sprintf( 'No published page found at %s (the site answers %d).', $target, $code );
+		$warnings[] = sprintf( /* translators: 1: path, 2: HTTP status code. */ __( 'No published page found at %1$s (the site answers %2$d).', 'trafficflow-redirects' ), $target, $code );
 	} elseif ( $code >= 300 && $code < 400 && '' !== (string) $answer['location'] ) {
-		$warnings[] = sprintf( 'The site redirects %1$s to %2$s. Point straight to %2$s.', $target, (string) $answer['location'] );
+		$warnings[] = sprintf( /* translators: 1: path, 2: path the site redirects to. */ __( 'The site redirects %1$s to %2$s. Point straight to %2$s.', 'trafficflow-redirects' ), $target, (string) $answer['location'] );
 	}
 
 	return $warnings;
@@ -642,26 +642,26 @@ function trafficflow_redirects_age_label( string $day, string $today ): string {
 	$then = DateTimeImmutable::createFromFormat( '!Y-m-d', $day, new DateTimeZone( 'UTC' ) );
 	$now  = DateTimeImmutable::createFromFormat( '!Y-m-d', $today, new DateTimeZone( 'UTC' ) );
 	if ( false === $then || false === $now ) {
-		return 'Never';
+		return __( 'Never', 'trafficflow-redirects' );
 	}
 
 	$days = (int) floor( ( $now->getTimestamp() - $then->getTimestamp() ) / 86400 );
 	if ( $days <= 0 ) {
-		return 'Today';
+		return __( 'Today', 'trafficflow-redirects' );
 	}
 	if ( 1 === $days ) {
-		return 'Yesterday';
+		return __( 'Yesterday', 'trafficflow-redirects' );
 	}
 	if ( $days < 14 ) {
-		return sprintf( '%d days ago', $days );
+		return sprintf( /* translators: %d: number of days. */ _n( '%d day ago', '%d days ago', $days, 'trafficflow-redirects' ), $days );
 	}
 	if ( $days < 63 ) {
-		return sprintf( '%d weeks ago', intdiv( $days, 7 ) );
+		return sprintf( /* translators: %d: number of weeks. */ _n( '%d week ago', '%d weeks ago', intdiv( $days, 7 ), 'trafficflow-redirects' ), intdiv( $days, 7 ) );
 	}
 	if ( $days < 730 ) {
-		return sprintf( '%d months ago', intdiv( $days, 30 ) );
+		return sprintf( /* translators: %d: number of months. */ _n( '%d month ago', '%d months ago', intdiv( $days, 30 ), 'trafficflow-redirects' ), intdiv( $days, 30 ) );
 	}
-	return sprintf( '%d years ago', intdiv( $days, 365 ) );
+	return sprintf( /* translators: %d: number of years. */ _n( '%d year ago', '%d years ago', intdiv( $days, 365 ), 'trafficflow-redirects' ), intdiv( $days, 365 ) );
 }
 
 /**
