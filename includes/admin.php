@@ -215,9 +215,11 @@ function trafficflow_redirects_has_content( $path ) {
  */
 function trafficflow_redirects_notice_text( $code ) {
 	$texts = [
-		'added'   => 'Redirect added.',
-		'updated' => 'Redirect updated.',
-		'deleted' => 'Redirect deleted.',
+		'added'    => 'Redirect added.',
+		'updated'  => 'Redirect updated.',
+		'deleted'  => 'Redirect deleted.',
+		'enabled'  => 'Redirect switched on.',
+		'disabled' => 'Redirect switched off.',
 	];
 	return $texts[ $code ] ?? '';
 }
@@ -301,10 +303,13 @@ function trafficflow_redirects_admin_page() {
 	);
 	echo '<hr class="wp-header-end">';
 
-	$notice = trafficflow_redirects_notice_text( sanitize_key( trafficflow_redirects_query_var( TRAFFICFLOW_REDIRECTS_NOTICE_ARG ) ) );
+	$code   = sanitize_key( trafficflow_redirects_query_var( TRAFFICFLOW_REDIRECTS_NOTICE_ARG ) );
+	$notice = trafficflow_redirects_notice_text( $code );
 	if ( '' !== $notice ) {
 		$text = esc_html( $notice );
-		if ( $saved ) {
+		if ( $saved && in_array( $code, [ 'enabled', 'disabled' ], true ) ) {
+			$text .= sprintf( ' <code>%s</code>', esc_html( $saved['source'] ) );
+		} elseif ( $saved ) {
 			$text .= sprintf(
 				' Saved as <code>%s</code> → <code>%s</code> (%d).',
 				esc_html( $saved['source'] ),
@@ -329,6 +334,12 @@ function trafficflow_redirects_admin_page() {
 	}
 	$table->search_box( 'Search redirects', 'trafficflow-redirects-search' );
 	$table->display();
+	echo '</form>';
+
+	// The switches and the Enable/Disable row actions send this form; it sits outside the search form above.
+	printf( '<form id="trafficflow-redirects-toggle" method="post" action="%s">', esc_url( trafficflow_redirects_list_url() ) );
+	wp_nonce_field( 'trafficflow_redirects_toggle', '_wpnonce_toggle' );
+	echo '<input type="hidden" name="trafficflow_redirects_action" value="toggle">';
 	echo '</form>';
 	echo '</div>';
 }
@@ -524,6 +535,21 @@ function trafficflow_redirects_handle_actions() {
 			'form'   => null,
 		];
 	}//end if
+
+	if ( 'toggle' === $action && check_admin_referer( 'trafficflow_redirects_toggle', '_wpnonce_toggle' ) ) {
+		$data = trafficflow_redirects_data();
+		$id   = absint( $_POST['id'] ?? 0 );
+		if ( isset( $data['rules'][ $id ] ) ) {
+			$on                              = isset( $data['rules'][ $id ]['enabled'] ) && ! $data['rules'][ $id ]['enabled'];
+			$data['rules'][ $id ]['enabled'] = $on;
+			trafficflow_redirects_save( $data );
+			return [
+				'notice' => $on ? 'enabled' : 'disabled',
+				'rule'   => $id,
+				'form'   => null,
+			];
+		}
+	}
 
 	if ( 'delete' === $action ) {
 		$id = (int) ( $_GET['id'] ?? 0 );
