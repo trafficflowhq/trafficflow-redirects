@@ -304,6 +304,10 @@ function trafficflow_redirects_admin_page() {
 
 	$data  = trafficflow_redirects_data();
 	$rules = $data['rules'];
+	$used  = trafficflow_redirects_used_shape( get_option( TRAFFICFLOW_REDIRECTS_USED_OPTION ) );
+	foreach ( $rules as $id => $rule ) {
+		$rules[ $id ]['last_used'] = $used['rules'][ $id ] ?? '';
+	}
 	$form  = trafficflow_redirects_form_state();
 	$saved = $rules[ absint( trafficflow_redirects_query_var( TRAFFICFLOW_REDIRECTS_RULE_ARG ) ) ] ?? null;
 
@@ -380,6 +384,14 @@ function trafficflow_redirects_admin_page() {
 	$table->search_box( 'Search redirects', 'trafficflow-redirects-search' );
 	$table->display();
 	echo '</form>';
+	printf(
+		'<p class="description">%s</p>',
+		esc_html(
+			'' === $used['since']
+				? '«Last used» counts the visits a rule redirects from now on. Visits a page cache answers are not counted.'
+				: sprintf( '«Last used» counts the visits a rule redirected since %s. Visits a page cache answers are not counted.', wp_date( get_option( 'date_format' ), (int) strtotime( $used['since'] . ' 12:00' ) ) )
+		)
+	);
 
 	// The switches and the Enable/Disable row actions send this form; it sits outside the search form above.
 	printf( '<form id="trafficflow-redirects-toggle" method="post" action="%s">', esc_url( trafficflow_redirects_list_url() ) );
@@ -570,6 +582,7 @@ function trafficflow_redirects_handle_actions() {
 		if ( $ids ) {
 			$data['rules'] = trafficflow_redirects_bulk_apply( $data['rules'], $ids, 'delete' );
 			trafficflow_redirects_save( $data );
+			trafficflow_redirects_forget( $ids );
 		}
 		return [
 			'notice' => $notice,
@@ -656,6 +669,7 @@ function trafficflow_redirects_handle_actions() {
 			$data = trafficflow_redirects_data();
 			unset( $data['rules'][ $id ] );
 			trafficflow_redirects_save( $data );
+			trafficflow_redirects_forget( [ $id ] );
 			return [ 'notice' => 'deleted' ] + $none;
 		}
 	}
@@ -704,4 +718,17 @@ function trafficflow_redirects_handle_bulk() {
 		'notice' => 'enable' === $action ? 'bulk_enabled' : 'bulk_disabled',
 		'count'  => count( $ids ),
 	];
+}
+
+/**
+ * Drop the last used days of deleted rules.
+ *
+ * @param int[] $ids IDs of the deleted rules.
+ * @return void
+ */
+function trafficflow_redirects_forget( $ids ) {
+	$used = get_option( TRAFFICFLOW_REDIRECTS_USED_OPTION );
+	if ( false !== $used ) {
+		update_option( TRAFFICFLOW_REDIRECTS_USED_OPTION, trafficflow_redirects_forget_used( $used, $ids ), false );
+	}
 }

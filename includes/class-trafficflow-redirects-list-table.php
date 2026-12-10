@@ -161,12 +161,13 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 */
 	public function get_columns() {
 		return [
-			'cb'     => '<input type="checkbox">',
-			'source' => 'Source',
-			'target' => 'Target',
-			'status' => 'Status',
-			'type'   => 'Type',
-			'active' => 'Active',
+			'cb'        => '<input type="checkbox">',
+			'source'    => 'Source',
+			'target'    => 'Target',
+			'status'    => 'Status',
+			'type'      => 'Type',
+			'last_used' => 'Last used',
+			'active'    => 'Active',
 		];
 	}
 
@@ -404,6 +405,10 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 				return empty( $item['regex'] )
 					? '<span class="trafficflow-redirects-type">Path</span>'
 					: '<span class="trafficflow-redirects-type is-regex">Regex</span>';
+			case 'last_used':
+				$day = (string) ( $item['last_used'] ?? '' );
+				$age = trafficflow_redirects_age_label( $day, wp_date( 'Y-m-d' ) );
+				return '' === $day ? esc_html( $age ) : sprintf( '<time datetime="%s">%s</time>', esc_attr( $day ), esc_html( $age ) );
 			case 'active':
 				return $this->switch_button( $item );
 		}
