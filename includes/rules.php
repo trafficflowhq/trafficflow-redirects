@@ -20,14 +20,76 @@ const TRAFFICFLOW_REDIRECTS_STATUSES = [ 301, 302, 307, 410 ];
 const TRAFFICFLOW_REDIRECTS_MAX_HOPS = 10;
 
 /**
- * The lookup key of a path: without trailing slashes, "/" for the homepage.
+ * The lookup key of a path: decoded, without trailing slashes, "/" for the homepage.
+ *
+ * Browsers send /produkt/emu-%C3%B6l for a rule saved as /produkt/emu-öl, and either form may be stored, so both
+ * sides are decoded before they are compared.
  *
  * @param string $path Request path or rule source.
  * @return string
  */
 function trafficflow_redirects_path_key( string $path ): string {
-	$key = rtrim( $path, '/' );
+	$key = rtrim( rawurldecode( $path ), '/' );
 	return '' === $key ? '/' : $key;
+}
+
+/**
+ * Text from a form field without control characters, invalid UTF-8 or surrounding white space.
+ *
+ * Unlike sanitize_text_field(), it keeps %xx sequences and < in patterns such as (?<name>…). Output is escaped where
+ * it is printed.
+ *
+ * @param string $value Raw field value, unslashed.
+ * @return string
+ */
+function trafficflow_redirects_clean_input( string $value ): string {
+	if ( ! preg_match( '//u', $value ) ) {
+		return '';
+	}
+	return trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/', '', $value ) );
+}
+
+/**
+ * A source or target as a path on this site: without the own domain, with a leading slash, without double slashes,
+ * and with a trailing slash unless the last part looks like a file.
+ *
+ * Patterns (starting with #) and addresses on other domains stay as they are. In a pattern target only the own
+ * domain and double slashes go, so $1 at the end keeps its meaning.
+ *
+ * @param string   $value      Cleaned field value.
+ * @param string[] $own_hosts  Hosts of this site, lower case, without www.
+ * @param bool     $add_slash  Add the trailing slash.
+ * @return string
+ */
+function trafficflow_redirects_clean_path( string $value, array $own_hosts, bool $add_slash = true ): string {
+	if ( '' === $value || '#' === $value[0] ) {
+		return $value;
+	}
+
+	if ( preg_match( '#^(?:https?:)?//([^/?\#:]+)(?::\d+)?(.*)$#i', $value, $url ) ) {
+		if ( ! in_array( (string) preg_replace( '/^www\./', '', strtolower( $url[1] ) ), $own_hosts, true ) ) {
+			return $value;
+		}
+		$value = '' === $url[2] ? '/' : $url[2];
+	} elseif ( preg_match( '#^([^/?\#:]+)(.*)$#', $value, $url ) && in_array( (string) preg_replace( '/^www\./', '', strtolower( $url[1] ) ), $own_hosts, true ) ) {
+		// Pasted without https://, such as www.example.ch/old-page.
+		$value = '' === $url[2] ? '/' : $url[2];
+	}
+
+	$rest  = '';
+	$split = strcspn( $value, '?#' );
+	if ( $split < strlen( $value ) ) {
+		$rest  = substr( $value, $split );
+		$value = substr( $value, 0, $split );
+	}
+
+	$path = (string) preg_replace( '#/{2,}#', '/', '/' . ltrim( $value, '/' ) );
+	$last = substr( $path, strrpos( $path, '/' ) + 1 );
+	if ( $add_slash && '' !== $last && false === strpos( $last, '.' ) ) {
+		$path .= '/';
+	}
+
+	return $path . $rest;
 }
 
 /**
@@ -214,6 +276,14 @@ function trafficflow_redirects_errors( array $rule, array $rules, int $id = 0 ):
 	}
 	if ( ! $regex && '#' === $source[0] ) {
 		$errors[] = 'This looks like a pattern. Tick Regex, or enter a plain path.';
+		return $errors;
+	}
+	if ( ! $regex && ( '/' !== $source[0] || 0 === strpos( $source, '//' ) ) ) {
+		$errors[] = 'This address is on another domain. A rule matches paths on this site, on every domain it serves.';
+		return $errors;
+	}
+	if ( ! $regex && strcspn( $source, '?#' ) < strlen( $source ) ) {
+		$errors[] = 'A source matches the path only. Remove everything from the ? or # on. Parameters in the visitor\'s link, such as utm_source, are passed on automatically.';
 		return $errors;
 	}
 	if ( ! $regex && '/' === trafficflow_redirects_path_key( $source ) ) {

@@ -173,6 +173,11 @@ const TRAFFICFLOW_REDIRECTS_LIST_ARGS = array( 's', 'paged', 'orderby', 'order',
  */
 const TRAFFICFLOW_REDIRECTS_NOTICE_ARG = 'trafficflow_redirects_notice';
 
+/**
+ * Query argument that names the rule an action saved, so the notice can show how it was saved.
+ */
+const TRAFFICFLOW_REDIRECTS_RULE_ARG = 'trafficflow_redirects_rule';
+
 add_action( 'admin_menu', 'trafficflow_redirects_admin_menu' );
 add_filter( 'removable_query_args', 'trafficflow_redirects_removable_query_args' );
 
@@ -196,6 +201,7 @@ function trafficflow_redirects_admin_menu() {
  */
 function trafficflow_redirects_removable_query_args( $args ) {
 	$args[] = TRAFFICFLOW_REDIRECTS_NOTICE_ARG;
+	$args[] = TRAFFICFLOW_REDIRECTS_RULE_ARG;
 	return $args;
 }
 
@@ -217,7 +223,11 @@ function trafficflow_redirects_load_page() {
 		return;
 	}
 
-	wp_safe_redirect( trafficflow_redirects_list_url( array( TRAFFICFLOW_REDIRECTS_NOTICE_ARG => $result['notice'] ) ) );
+	$args = array( TRAFFICFLOW_REDIRECTS_NOTICE_ARG => $result['notice'] );
+	if ( $result['rule'] ) {
+		$args[ TRAFFICFLOW_REDIRECTS_RULE_ARG ] = $result['rule'];
+	}
+	wp_safe_redirect( trafficflow_redirects_list_url( $args ) );
 	exit;
 }
 
@@ -276,6 +286,34 @@ function trafficflow_redirects_form_state( $form = null ) {
 }
 
 /**
+ * Hosts of this site, lower case and without www., so a pasted full URL of any of them becomes a path.
+ *
+ * Both shops serve two domains from one install with WP_HOME set from the request, so only the current host is
+ * known here. A shop names its other domains with the filter trafficflow_redirects_own_hosts.
+ *
+ * @return string[]
+ */
+function trafficflow_redirects_own_hosts() {
+	$hosts = array( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+
+	/**
+	 * Filters the hosts whose full URLs the redirect form saves as paths.
+	 *
+	 * @param string[] $hosts Hosts, such as example.ch and example.de.
+	 */
+	$hosts = (array) apply_filters( 'trafficflow_redirects_own_hosts', $hosts );
+
+	$clean = array();
+	foreach ( $hosts as $host ) {
+		$host = (string) preg_replace( '/^www\./', '', strtolower( trim( (string) $host ) ) );
+		if ( '' !== $host ) {
+			$clean[ $host ] = $host;
+		}
+	}
+	return array_values( $clean );
+}
+
+/**
  * Text of a notice named in the URL after an action.
  *
  * @param string $code added, updated or deleted.
@@ -303,6 +341,7 @@ function trafficflow_redirects_admin_page() {
 	$notice = isset( $_GET[ TRAFFICFLOW_REDIRECTS_NOTICE_ARG ] ) ? trafficflow_redirects_notice_text( sanitize_key( wp_unslash( $_GET[ TRAFFICFLOW_REDIRECTS_NOTICE_ARG ] ) ) ) : '';
 	$data   = trafficflow_redirects_data();
 	$rules  = $data['rules'];
+	$saved  = isset( $_GET[ TRAFFICFLOW_REDIRECTS_RULE_ARG ] ) ? ( $rules[ absint( $_GET[ TRAFFICFLOW_REDIRECTS_RULE_ARG ] ) ] ?? null ) : null;
 
 	$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 	if ( '' !== $search ) {
@@ -330,7 +369,16 @@ function trafficflow_redirects_admin_page() {
 
 	echo '<div class="wrap"><h1>TrafficFlow Redirects <span style="font-size:13px;color:#666">(' . (int) count( $data['rules'] ) . ' rules)</span></h1>';
 	if ( $notice ) {
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $notice ) . '</p></div>';
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $notice );
+		if ( $saved ) {
+			printf(
+				' Saved as <code>%s</code> → <code>%s</code> (%d).',
+				esc_html( $saved['source'] ),
+				esc_html( '' === $saved['target'] ? '—' : $saved['target'] ),
+				(int) $saved['status']
+			);
+		}
+		echo '</p></div>';
 	}
 	if ( $errors ) {
 		echo '<div class="notice notice-error" role="alert"><p><strong>Nothing was saved.</strong></p>';
@@ -427,12 +475,13 @@ function trafficflow_redirects_admin_page() {
 /**
  * Handle add/update/delete POST + GET actions.
  *
- * @return array{notice:string,form:array<string,mixed>|null} The notice code after a change (added, updated,
+ * @return array{notice:string,rule:int,form:array<string,mixed>|null} The notice code and the saved rule's ID after a change (added, updated,
  *     deleted), or an empty code and the typed values with an error when nothing was saved.
  */
 function trafficflow_redirects_handle_actions() {
 	$none   = array(
 		'notice' => '',
+		'rule'   => 0,
 		'form'   => null,
 	);
 	$action = isset( $_REQUEST['trafficflow_redirects_action'] ) ? sanitize_key( $_REQUEST['trafficflow_redirects_action'] ) : '';
@@ -443,19 +492,28 @@ function trafficflow_redirects_handle_actions() {
 	if ( 'save' === $action && check_admin_referer( 'trafficflow_redirects_save' ) ) {
 		$data   = trafficflow_redirects_data();
 		$id     = (int) ( $_POST['id'] ?? 0 );
-		$source = sanitize_text_field( wp_unslash( $_POST['source'] ?? '' ) );
-		$rule   = array(
-			'source'  => $source,
-			'target'  => sanitize_text_field( wp_unslash( $_POST['target'] ?? '' ) ),
+		$regex  = ! empty( $_POST['regex'] );
+		$hosts  = trafficflow_redirects_own_hosts();
+		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned by trafficflow_redirects_clean_input(), which keeps patterns intact.
+		$source = trafficflow_redirects_clean_input( (string) wp_unslash( $_POST['source'] ?? '' ) );
+		$target = trafficflow_redirects_clean_input( (string) wp_unslash( $_POST['target'] ?? '' ) );
+		// phpcs:enable
+		$rule = array(
+			'source'  => $regex ? $source : trafficflow_redirects_clean_path( $source, $hosts ),
+			'target'  => trafficflow_redirects_clean_path( $target, $hosts, ! $regex ),
 			'status'  => (int) ( $_POST['status'] ?? 301 ),
-			'regex'   => ! empty( $_POST['regex'] ),
+			'regex'   => $regex,
 			'enabled' => ! empty( $_POST['enabled'] ),
 		);
+		if ( 410 === $rule['status'] ) {
+			$rule['target'] = '';
+		}
 		$id     = isset( $data['rules'][ $id ] ) ? $id : 0;
 		$errors = trafficflow_redirects_errors( $rule, $data['rules'], $id );
 		if ( $errors ) {
 			return array(
 				'notice' => '',
+				'rule'   => 0,
 				'form'   => $rule + array(
 					'id'     => $id,
 					'errors' => $errors,
@@ -475,6 +533,7 @@ function trafficflow_redirects_handle_actions() {
 		trafficflow_redirects_save( $data );
 		return array(
 			'notice' => $code,
+			'rule'   => (int) $rule['id'],
 			'form'   => null,
 		);
 	}
@@ -487,6 +546,7 @@ function trafficflow_redirects_handle_actions() {
 			trafficflow_redirects_save( $data );
 			return array(
 				'notice' => 'deleted',
+				'rule'   => 0,
 				'form'   => null,
 			);
 		}
