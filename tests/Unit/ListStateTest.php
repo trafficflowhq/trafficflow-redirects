@@ -3,7 +3,7 @@
 declare( strict_types=1 );
 
 it(
-	'keeps search, filters, sorting and page of the list, sanitized',
+	'keeps search, filters, sorting and page of the list, sanitized, the search text as typed',
 	function () {
 		$args = trafficflow_redirects_list_args(
 			[
@@ -21,7 +21,7 @@ it(
 
 		expect( $args )->toBe(
 			[
-				's'       => "/alt's x",
+				's'       => "/alt's <b>x</b>",
 				'paged'   => 3,
 				'orderby' => 'source',
 				'order'   => 'desc',
