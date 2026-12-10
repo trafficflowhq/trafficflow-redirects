@@ -318,6 +318,9 @@ function trafficflow_redirects_admin_page() {
 		$edit_id = absint( trafficflow_redirects_query_var( 'edit' ) );
 	}
 	$open = is_array( $form ) || $edit_id || 'add' === trafficflow_redirects_query_var( 'panel' );
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only; cleaned by trafficflow_redirects_test_input(), which keeps %xx.
+	$test = isset( $_GET['test'] ) && is_scalar( $_GET['test'] ) ? (string) wp_unslash( $_GET['test'] ) : null;
+	$test = ! $open && ( null !== $test || 'test' === trafficflow_redirects_query_var( 'panel' ) ) ? (string) $test : null;
 
 	if ( ! class_exists( 'WP_List_Table' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
@@ -341,6 +344,12 @@ function trafficflow_redirects_admin_page() {
 		esc_url( trafficflow_redirects_list_url( [ 'panel' => 'add' ] ) ),
 		$open && ! $edit_id ? ' aria-current="true"' : '',
 		esc_html( 'Add redirect' )
+	);
+	printf(
+		' <a href="%s" class="page-title-action"%s>%s</a>',
+		esc_url( trafficflow_redirects_list_url( [ 'panel' => 'test' ] ) ),
+		null !== $test ? ' aria-current="true"' : '',
+		esc_html( 'Test a URL' )
 	);
 	echo '<hr class="wp-header-end">';
 
@@ -371,6 +380,8 @@ function trafficflow_redirects_admin_page() {
 
 	if ( $open ) {
 		trafficflow_redirects_render_panel( $form, $edit_id ? $rules[ $edit_id ] ?? null : null, $edit_id );
+	} elseif ( null !== $test ) {
+		trafficflow_redirects_render_test( $test, $rules, $args );
 	}
 
 	echo '<form method="get">';
@@ -513,6 +524,114 @@ function trafficflow_redirects_render_delete_confirm( $ids, $rules ) {
 	printf( '<p class="submit"><button type="submit" class="button button-primary">%s</button> ', esc_html( 1 === $count ? 'Delete redirect' : 'Delete redirects' ) );
 	printf( '<a class="button" href="%s">Cancel</a></p>', esc_url( trafficflow_redirects_list_url() ) );
 	echo '</form></div>';
+}
+
+/**
+ * The «Test a URL» panel: an address, and the rules a visitor of it goes through, as on the site.
+ *
+ * @param string                           $raw   The typed address, unslashed; empty before the first test.
+ * @param array<int, array<string, mixed>> $rules Stored rules, keyed by ID.
+ * @param array<string, string|int>        $args  List state, kept in the form.
+ * @return void
+ */
+function trafficflow_redirects_render_test( $raw, $rules, $args ) {
+	echo '<div class="trafficflow-redirects-panel" id="trafficflow-redirects-test">';
+	echo '<form method="get">';
+	echo '<input type="hidden" name="page" value="trafficflow-redirects"><input type="hidden" name="panel" value="test">';
+	foreach ( $args as $name => $value ) {
+		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( $name ), esc_attr( (string) $value ) );
+	}
+	echo '<div class="trafficflow-redirects-panel-head"><h2>Test a URL</h2>';
+	echo '<p class="description">' . esc_html( 'Shows the redirects a visitor of this address goes through. Switched-off rules are skipped, as on the site.' ) . '</p></div>';
+	printf(
+		'<p class="trafficflow-redirects-test-field"><label for="trafficflow-redirects-test-input">URL or path</label><input type="text" id="trafficflow-redirects-test-input" name="test" class="code" value="%s" placeholder="/old-url/ or https://…"%s> <button type="submit" class="button">Test</button></p>',
+		esc_attr( $raw ),
+		'' === $raw ? ' autofocus' : ''
+	);
+	echo '</form>';
+
+	if ( '' !== $raw ) {
+		trafficflow_redirects_render_test_result( trafficflow_redirects_test_input( $raw, trafficflow_redirects_own_hosts() ), $rules );
+	}
+	echo '</div>';
+}
+
+/**
+ * The result of «Test a URL»: one line per redirect, then where the visitor ends up.
+ *
+ * @param array{path: string, query: string, error: string} $input From trafficflow_redirects_test_input().
+ * @param array<int, array<string, mixed>>                  $rules Stored rules, keyed by ID.
+ * @return void
+ */
+function trafficflow_redirects_render_test_result( $input, $rules ) {
+	$errors = [
+		'empty'        => 'Enter a URL or a path of this site.',
+		'pattern'      => 'Enter an address, not a pattern: for example /produkt/old/.',
+		'other_domain' => 'This address is on another domain. Rules only catch addresses of this site.',
+	];
+	if ( '' !== $input['error'] ) {
+		trafficflow_redirects_render_messages( [ $errors[ $input['error'] ] ?? '' ], 'warning', 'Nothing to test.' );
+		return;
+	}
+
+	$code  = static function ( $text ) {
+		return '<code>' . esc_html( $text ) . '</code>';
+	};
+	$query = $input['query'];
+	$trace = trafficflow_redirects_follow( $input['path'], trafficflow_redirects_compile( $rules ) );
+	$from  = '' === $query ? $input['path'] : $input['path'] . '?' . $query;
+	$path  = $input['path'];
+
+	echo '<div class="trafficflow-redirects-test-result"><h3>Result</h3>';
+	if ( $trace['hops'] ) {
+		echo '<ol>';
+		foreach ( $trace['hops'] as $hop ) {
+			$to = 410 === $hop['status'] ? '' : trafficflow_redirects_with_query( $hop['target'], $query );
+			printf(
+				'<li>%1$s → <a href="%2$s">rule #%3$d</a> (%4$d) → %5$s</li>',
+				$code( $from ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $code.
+				esc_url( trafficflow_redirects_list_url( [ 'edit' => $hop['id'] ] ) ),
+				(int) $hop['id'],
+				(int) $hop['status'],
+				'' === $to ? esc_html( 'Gone' ) : $code( $to ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $code.
+			);
+			$from = $to;
+			$path = (string) trafficflow_redirects_target_path( $hop['target'] );
+		}
+		echo '</ol>';
+	}
+
+	$last  = end( $trace['hops'] );
+	$count = count( $trace['hops'] );
+	if ( $trace['loop'] ) {
+		$end = esc_html( 'Loop or too many redirects in a row: browsers stop with an error. Fix one of the rules above.' );
+	} elseif ( false !== $last && 410 === $last['status'] ) {
+		$end = esc_html( 'Ends with 410 Gone.' );
+	} elseif ( false !== $last && '' === $path ) {
+		$end = sprintf( 'Leaves this site for %s.', $code( $last['target'] ) );
+	} elseif ( ! $count ) {
+		$end = esc_html( '/' === trafficflow_redirects_path_key( $path ) ? 'The homepage is never redirected.' : 'No rule matches. WordPress answers this address itself.' );
+	} else {
+		$end = sprintf( 'Ends at %s, where no rule matches.', $code( $from ) );
+	}
+	if ( $count > 1 && ! $trace['loop'] ) {
+		$end .= ' ' . esc_html( sprintf( 'A chain of %d redirects: point the first rule straight at the end, so visitors and search engines save a step.', $count ) );
+	}
+	if ( ! $trace['loop'] && ( false === $last || 410 !== $last['status'] ) && '' !== $path ) {
+		$off = trafficflow_redirects_match( $path, trafficflow_redirects_compile( $rules, false ) );
+		if ( null !== $off ) {
+			$end .= ' ' . sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( trafficflow_redirects_list_url( [ 'edit' => $off['id'] ] ) ),
+				esc_html( sprintf( 'Rule #%d would catch it, but it is switched off.', $off['id'] ) )
+			);
+		}
+	}
+	$allowed = [
+		'code' => [],
+		'a'    => [ 'href' => [] ],
+	];
+	echo '<p><strong>' . wp_kses( $end, $allowed ) . '</strong></p></div>';
 }
 
 /**

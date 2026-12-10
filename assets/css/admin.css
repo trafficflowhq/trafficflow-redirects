@@ -287,3 +287,22 @@
 .trafficflow-redirects-confirm-list code {
 	word-break: break-all;
 }
+
+/* Test a URL: the field and its button on one line, the hops as a numbered list. */
+.trafficflow-redirects-test-field label {
+	display: block;
+	margin-bottom: 4px;
+	font-weight: 600;
+}
+
+.trafficflow-redirects-test-field input {
+	width: min(40em, 100%);
+}
+
+.trafficflow-redirects-test-result ol {
+	margin-left: 2em;
+}
+
+.trafficflow-redirects-test-result code {
+	word-break: break-all;
+}
