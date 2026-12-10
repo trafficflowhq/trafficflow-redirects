@@ -78,3 +78,62 @@ it(
 		)->toBe( [ 2, 3 ] );
 	}
 );
+
+dataset(
+	'filters',
+	[
+		'active view'           => [ [ 'view' => 'active' ], [ 3, 1 ] ],
+		'disabled view'         => [ [ 'view' => 'disabled' ], [ 2 ] ],
+		'status 410'            => [ [ 'status' => '410' ], [ 1 ] ],
+		'regex type'            => [ [ 'type' => 'regex' ], [ 2 ] ],
+		'path type and 301'     => [
+			[
+				'type'   => 'path',
+				'status' => '301',
+			],
+			[ 3 ],
+		],
+		'filter, search, order' => [
+			[
+				'status'  => '301',
+				's'       => 'y',
+				'orderby' => 'source',
+			],
+			[ 2, 3 ],
+		],
+		'nothing matches'       => [
+			[
+				'view' => 'disabled',
+				'type' => 'path',
+			],
+			[],
+		],
+	]
+);
+
+it( 'filters the list by view, status and type, together with search', fn( array $args, array $ids ) => expect( redirects_test_list_ids( $args ) )->toBe( $ids ) )->with( 'filters' );
+
+it(
+	'counts rules per view, status and type',
+	function () {
+		expect( trafficflow_redirects_list_counts( redirects_test_list() ) )->toBe(
+			[
+				'view'   => [
+					'all'      => 3,
+					'active'   => 2,
+					'disabled' => 1,
+				],
+				'status' => [
+					301 => 2,
+					302 => 0,
+					307 => 0,
+					410 => 1,
+				],
+				'type'   => [
+					'path'  => 2,
+					'regex' => 1,
+				],
+			]
+		);
+	}
+);
