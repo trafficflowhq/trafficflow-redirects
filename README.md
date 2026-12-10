@@ -158,15 +158,17 @@ The texts address no one directly («Quellpfad eingeben.»), so they fit WordPre
 ## Release
 
 1. Raise `Version:` in the plugin header in a PR.
-2. After the merge, tag the merge commit with the same version:
+2. After the merge, tag the merge commit with the same version, without a `v` in front:
 
     ```bash
-    git tag v1.0.1
+    git tag 2.1.0
     ```
 
     ```bash
-    git push origin v1.0.1
+    git push origin 2.1.0
     ```
+
+    Tags up to `v2.0.1` still carry the `v`; from `2.1.0` on they don't.
 
 3. The release workflow builds `trafficflow-redirects.zip` and attaches it to the GitHub release. Each shop takes it in its own update PR. Never change the plugin inside a shop repo.
 
