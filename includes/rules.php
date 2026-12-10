@@ -699,3 +699,42 @@ function trafficflow_redirects_age_label( string $day, string $today ): string {
 	}
 	return sprintf( '%d years ago', intdiv( $days, 365 ) );
 }
+
+/**
+ * The path and query string of an address typed into «Test a URL».
+ *
+ * @param string   $value     Raw field value, unslashed.
+ * @param string[] $own_hosts Hosts of this site, lower case, without www.
+ * @return array{path: string, query: string, error: string} Error: empty, pattern or other_domain; empty when the
+ *     address can be tested.
+ */
+function trafficflow_redirects_test_input( string $value, array $own_hosts ): array {
+	$result = [
+		'path'  => '',
+		'query' => '',
+		'error' => '',
+	];
+
+	$value = trafficflow_redirects_clean_input( $value );
+	if ( '' === $value ) {
+		$result['error'] = 'empty';
+		return $result;
+	}
+	if ( '#' === $value[0] ) {
+		$result['error'] = 'pattern';
+		return $result;
+	}
+
+	$value = trafficflow_redirects_clean_path( $value, $own_hosts, false );
+	if ( '/' !== $value[0] || 0 === strpos( $value, '//' ) ) {
+		$result['error'] = 'other_domain';
+		return $result;
+	}
+
+	$result['path']  = (string) wp_parse_url( $value, PHP_URL_PATH );
+	$result['query'] = (string) wp_parse_url( $value, PHP_URL_QUERY );
+	if ( '' === $result['path'] ) {
+		$result['path'] = '/';
+	}
+	return $result;
+}
