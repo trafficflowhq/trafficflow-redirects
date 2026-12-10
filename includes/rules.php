@@ -345,3 +345,69 @@ function trafficflow_redirects_errors( array $rule, array $rules, int $id = 0 ):
 
 	return $errors;
 }
+
+/**
+ * What makes a rule risky without breaking it: a chain, a target that is no page, a page the source would hide.
+ *
+ * The user can still save such a rule. The page lookups are passed in, so this function needs no WordPress state.
+ *
+ * @param array<string, mixed>             $rule          The rule to save, already checked by trafficflow_redirects_errors().
+ * @param array<int, array<string, mixed>> $rules         The stored rules, keyed by ID.
+ * @param int                              $id            ID of the rule being edited; 0 for a new rule.
+ * @param callable                         $target_status Gets a path, returns array{code: int, location: string}
+ *                                                        for the answer of this site, or null when unknown.
+ * @param callable                         $has_content   Gets a path, returns whether published content lives there.
+ * @return string[] Messages for the form.
+ */
+function trafficflow_redirects_warnings( array $rule, array $rules, int $id, callable $target_status, callable $has_content ): array {
+	$source   = (string) $rule['source'];
+	$target   = (string) $rule['target'];
+	$regex    = ! empty( $rule['regex'] );
+	$warnings = [];
+
+	if ( ! $regex && $has_content( $source ) ) {
+		$warnings[] = sprintf( 'A published page lives at %s. The redirect will hide it.', $source );
+	}
+
+	$target_path = 410 === (int) $rule['status'] ? null : trafficflow_redirects_target_path( $target );
+	if ( null === $target_path || ( $regex && false !== strpos( $target, '$' ) ) ) {
+		return $warnings;
+	}
+
+	$others = $rules;
+	unset( $others[ $id ] );
+	$chain = trafficflow_redirects_follow( $target_path, trafficflow_redirects_compile( $others ) );
+	if ( $chain['hops'] ) {
+		$first = $chain['hops'][0];
+		$last  = $chain['hops'][ count( $chain['hops'] ) - 1 ];
+		if ( 410 === $last['status'] ) {
+			$warnings[] = sprintf( 'Rule #%d answers %s with 410 Gone. Choose 410 here too, or another target.', $last['id'], $target );
+		} else {
+			$warnings[] = sprintf( 'Chain: rule #%1$d redirects %2$s again to %3$s. Point straight to %3$s.', $first['id'], $target, $last['target'] );
+		}
+		return $warnings;
+	}
+
+	$answer = $target_status( $target_path );
+	if ( ! is_array( $answer ) ) {
+		return $warnings;
+	}
+	$code = (int) $answer['code'];
+	if ( 404 === $code || 410 === $code ) {
+		$warnings[] = sprintf( 'No published page found at %s (the site answers %d).', $target, $code );
+	} elseif ( $code >= 300 && $code < 400 && '' !== (string) $answer['location'] ) {
+		$warnings[] = sprintf( 'The site redirects %1$s to %2$s. Point straight to %2$s.', $target, (string) $answer['location'] );
+	}
+
+	return $warnings;
+}
+
+/**
+ * A fingerprint of a rule, so «Save anyway» confirms exactly the rule the warnings were about.
+ *
+ * @param array<string, mixed> $rule Source, target, status, regex, enabled.
+ * @return string
+ */
+function trafficflow_redirects_fingerprint( array $rule ): string {
+	return md5( (string) wp_json_encode( [ (string) $rule['source'], (string) $rule['target'], (int) $rule['status'], ! empty( $rule['regex'] ) ] ) );
+}
