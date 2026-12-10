@@ -194,12 +194,132 @@ function trafficflow_redirects_with_query( $target, $query ) {
  * Admin UI
  * ============================================================ */
 
-add_action(
-	'admin_menu',
-	function () {
-		add_management_page( 'Redirects', 'Redirects', 'manage_options', 'trafficflow-redirects', 'trafficflow_redirects_admin_page' );
+/**
+ * Query arguments of the list that survive an action: search, filters, sorting and page.
+ */
+const TRAFFICFLOW_REDIRECTS_LIST_ARGS = array( 's', 'paged', 'orderby', 'order', 'view', 'status', 'type' );
+
+/**
+ * Query argument that names the notice to show after an action.
+ */
+const TRAFFICFLOW_REDIRECTS_NOTICE_ARG = 'trafficflow_redirects_notice';
+
+add_action( 'admin_menu', 'trafficflow_redirects_admin_menu' );
+add_filter( 'removable_query_args', 'trafficflow_redirects_removable_query_args' );
+
+/**
+ * Add Tools → Redirects and handle its actions before the page is drawn.
+ *
+ * @return void
+ */
+function trafficflow_redirects_admin_menu() {
+	$hook = add_management_page( 'Redirects', 'Redirects', 'manage_options', 'trafficflow-redirects', 'trafficflow_redirects_admin_page' );
+	if ( $hook ) {
+		add_action( 'load-' . $hook, 'trafficflow_redirects_load_page' );
 	}
-);
+}
+
+/**
+ * Let WordPress remove the notice argument from the address bar once the notice is shown.
+ *
+ * @param string[] $args Query arguments WordPress removes.
+ * @return string[]
+ */
+function trafficflow_redirects_removable_query_args( $args ) {
+	$args[] = TRAFFICFLOW_REDIRECTS_NOTICE_ARG;
+	return $args;
+}
+
+/**
+ * Run an add, update or delete, then send the browser to the list, so a refresh cannot send it again.
+ *
+ * A form error does not redirect: the page shows the error with the values the user typed.
+ *
+ * @return void
+ */
+function trafficflow_redirects_load_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
+	$result = trafficflow_redirects_handle_actions();
+	if ( '' === $result['notice'] ) {
+		trafficflow_redirects_form_state( $result['form'] );
+		return;
+	}
+
+	wp_safe_redirect( trafficflow_redirects_list_url( array( TRAFFICFLOW_REDIRECTS_NOTICE_ARG => $result['notice'] ) ) );
+	exit;
+}
+
+/**
+ * The search, filter, sort and page arguments of the current list request, sanitized.
+ *
+ * @param array<string, mixed> $query Raw query arguments, such as $_GET.
+ * @return array<string, string|int> Only the arguments that are set.
+ */
+function trafficflow_redirects_list_args( $query ) {
+	$args = array();
+	foreach ( TRAFFICFLOW_REDIRECTS_LIST_ARGS as $name ) {
+		if ( ! isset( $query[ $name ] ) || ! is_scalar( $query[ $name ] ) ) {
+			continue;
+		}
+		$raw = wp_unslash( (string) $query[ $name ] );
+		if ( 'paged' === $name ) {
+			$value = absint( $raw );
+			$value = $value > 1 ? $value : '';
+		} elseif ( 's' === $name ) {
+			$value = sanitize_text_field( $raw );
+		} else {
+			$value = sanitize_key( $raw );
+		}
+		if ( '' !== $value ) {
+			$args[ $name ] = $value;
+		}
+	}
+	return $args;
+}
+
+/**
+ * URL of the list with the current search, filters, sorting and page.
+ *
+ * @param array<string, string|int> $extra More query arguments.
+ * @return string
+ */
+function trafficflow_redirects_list_url( $extra = array() ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list state, sanitized in trafficflow_redirects_list_args().
+	$args = array_merge( array( 'page' => 'trafficflow-redirects' ), trafficflow_redirects_list_args( $_GET ), $extra );
+	return add_query_arg( $args, admin_url( 'tools.php' ) );
+}
+
+/**
+ * The form values to show again after a form error, for this request only.
+ *
+ * @param array<string, mixed>|null $form Values to keep; null reads them.
+ * @return array<string, mixed>|null
+ */
+function trafficflow_redirects_form_state( $form = null ) {
+	static $state = null;
+	if ( null !== $form ) {
+		$state = $form;
+	}
+	return $state;
+}
+
+/**
+ * Text of a notice named in the URL after an action.
+ *
+ * @param string $code added, updated or deleted.
+ * @return string Empty for an unknown code.
+ */
+function trafficflow_redirects_notice_text( $code ) {
+	$texts = array(
+		'added'   => 'Redirect added.',
+		'updated' => 'Redirect updated.',
+		'deleted' => 'Redirect deleted.',
+	);
+	return $texts[ $code ] ?? '';
+}
 
 /**
  * @return void
@@ -209,7 +329,9 @@ function trafficflow_redirects_admin_page() {
 		return;
 	}
 
-	$notice = trafficflow_redirects_handle_actions();
+	$form   = trafficflow_redirects_form_state();
+	$error  = is_array( $form ) ? (string) $form['error'] : '';
+	$notice = isset( $_GET[ TRAFFICFLOW_REDIRECTS_NOTICE_ARG ] ) ? trafficflow_redirects_notice_text( sanitize_key( wp_unslash( $_GET[ TRAFFICFLOW_REDIRECTS_NOTICE_ARG ] ) ) ) : '';
 	$data   = trafficflow_redirects_data();
 	$rules  = $data['rules'];
 
@@ -224,19 +346,25 @@ function trafficflow_redirects_admin_page() {
 	}
 	$rules  = array_reverse( $rules, true );
 	$total  = count( $rules );
-	$paged  = max( 1, isset( $_GET['paged'] ) ? (int) $_GET['paged'] : 1 );
+	$pages  = (int) ceil( $total / TRAFFICFLOW_REDIRECTS_PER_PAGE );
+	$paged  = min( max( 1, isset( $_GET['paged'] ) ? (int) $_GET['paged'] : 1 ), max( 1, $pages ) );
 	$offset = ( $paged - 1 ) * TRAFFICFLOW_REDIRECTS_PER_PAGE;
 	$page   = array_slice( $rules, $offset, TRAFFICFLOW_REDIRECTS_PER_PAGE, true );
-	$pages  = (int) ceil( $total / TRAFFICFLOW_REDIRECTS_PER_PAGE );
 
 	$edit = null;
-	if ( isset( $_GET['edit'] ) && isset( $data['rules'][ (int) $_GET['edit'] ] ) ) {
+	if ( is_array( $form ) ) {
+		$edit = isset( $data['rules'][ (int) $form['id'] ] ) ? $form : null;
+	} elseif ( isset( $_GET['edit'] ) && isset( $data['rules'][ (int) $_GET['edit'] ] ) ) {
 		$edit = $data['rules'][ (int) $_GET['edit'] ];
 	}
+	$values = is_array( $form ) ? $form : $edit;
 
 	echo '<div class="wrap"><h1>TrafficFlow Redirects <span style="font-size:13px;color:#666">(' . (int) count( $data['rules'] ) . ' rules)</span></h1>';
 	if ( $notice ) {
 		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $notice ) . '</p></div>';
+	}
+	if ( $error ) {
+		echo '<div class="notice notice-error"><p>' . esc_html( $error ) . '</p></div>';
 	}
 
 	// Add / edit form.
@@ -248,24 +376,24 @@ function trafficflow_redirects_admin_page() {
 	echo '<table class="form-table"><tbody>';
 	printf(
 		'<tr><th><label>Source path</label></th><td><input type="text" name="source" class="regular-text code" style="width:100%%" placeholder="/old-url or #^/pattern$#" value="%s" required></td></tr>',
-		esc_attr( $edit['source'] ?? '' )
+		esc_attr( $values['source'] ?? '' )
 	);
 	printf(
 		'<tr><th><label>Target</label></th><td><input type="text" name="target" class="regular-text code" style="width:100%%" placeholder="/new-url (leave blank for 410)" value="%s"></td></tr>',
-		esc_attr( $edit['target'] ?? '' )
+		esc_attr( $values['target'] ?? '' )
 	);
 	echo '<tr><th><label>Status</label></th><td><select name="status">';
 	foreach ( array( 301 => '301 Moved Permanently', 302 => '302 Found', 307 => '307 Temporary', 410 => '410 Gone' ) as $code => $label ) {
-		printf( '<option value="%d"%s>%s</option>', $code, selected( (int) ( $edit['status'] ?? 301 ), $code, false ), esc_html( $label ) );
+		printf( '<option value="%d"%s>%s</option>', $code, selected( (int) ( $values['status'] ?? 301 ), $code, false ), esc_html( $label ) );
 	}
 	echo '</select></td></tr>';
 	printf(
 		'<tr><th><label>Regex</label></th><td><label><input type="checkbox" name="regex" value="1"%s> source is a PCRE pattern (e.g. <code>#^/x/(.*)$#</code>, target may use <code>$1</code>)</label></td></tr>',
-		checked( ! empty( $edit['regex'] ), true, false )
+		checked( ! empty( $values['regex'] ), true, false )
 	);
 	printf(
 		'<tr><th><label>Enabled</label></th><td><label><input type="checkbox" name="enabled" value="1"%s> active</label></td></tr>',
-		checked( ! $edit || ! empty( $edit['enabled'] ), true, false )
+		checked( ! $values || ! empty( $values['enabled'] ), true, false )
 	);
 	echo '</tbody></table>';
 	submit_button( $edit ? 'Update redirect' : 'Add redirect' );
@@ -284,8 +412,16 @@ function trafficflow_redirects_admin_page() {
 		echo '<tr><td colspan="6">No redirects.</td></tr>';
 	}
 	foreach ( $page as $id => $r ) {
-		$del = wp_nonce_url( admin_url( 'tools.php?page=trafficflow-redirects&trafficflow_redirects_action=delete&id=' . (int) $id ), 'trafficflow_redirects_delete_' . (int) $id );
-		$ed  = admin_url( 'tools.php?page=trafficflow-redirects&edit=' . (int) $id );
+		$del = wp_nonce_url(
+			trafficflow_redirects_list_url(
+				array(
+					'trafficflow_redirects_action' => 'delete',
+					'id'                           => (int) $id,
+				)
+			),
+			'trafficflow_redirects_delete_' . (int) $id
+		);
+		$ed  = trafficflow_redirects_list_url( array( 'edit' => (int) $id ) );
 		printf(
 			'<tr><td class="code">%s</td><td class="code">%s</td><td>%d</td><td>%s</td><td>%s</td><td><a href="%s">Edit</a> | <a href="%s" onclick="return confirm(\'Delete this redirect?\')" style="color:#b32d2e">Delete</a></td></tr>',
 			esc_html( $r['source'] ),
@@ -302,14 +438,7 @@ function trafficflow_redirects_admin_page() {
 	if ( $pages > 1 ) {
 		echo '<div class="tablenav"><div class="tablenav-pages">';
 		for ( $i = 1; $i <= $pages; $i++ ) {
-			$url = add_query_arg(
-				array(
-					'page'  => 'trafficflow-redirects',
-					's'     => $search,
-					'paged' => $i,
-				),
-				admin_url( 'tools.php' )
-			);
+			$url = trafficflow_redirects_list_url( array( 'paged' => $i ) );
 			printf(
 				'%s ',
 				$i === $paged
@@ -325,12 +454,17 @@ function trafficflow_redirects_admin_page() {
 /**
  * Handle add/update/delete POST + GET actions.
  *
- * @return string Notice message.
+ * @return array{notice:string,form:array<string,mixed>|null} The notice code after a change (added, updated,
+ *     deleted), or an empty code and the typed values with an error when nothing was saved.
  */
 function trafficflow_redirects_handle_actions() {
+	$none   = array(
+		'notice' => '',
+		'form'   => null,
+	);
 	$action = isset( $_REQUEST['trafficflow_redirects_action'] ) ? sanitize_key( $_REQUEST['trafficflow_redirects_action'] ) : '';
 	if ( '' === $action ) {
-		return '';
+		return $none;
 	}
 
 	if ( 'save' === $action && check_admin_referer( 'trafficflow_redirects_save' ) ) {
@@ -345,20 +479,29 @@ function trafficflow_redirects_handle_actions() {
 			'enabled' => ! empty( $_POST['enabled'] ),
 		);
 		if ( '' === $source ) {
-			return 'Source is required.';
+			return array(
+				'notice' => '',
+				'form'   => $rule + array(
+					'id'    => $id,
+					'error' => 'Source is required.',
+				),
+			);
 		}
 		if ( $id && isset( $data['rules'][ $id ] ) ) {
 			$rule['id']           = $id;
 			$data['rules'][ $id ] = $rule;
-			$msg                  = 'Redirect updated.';
+			$code                 = 'updated';
 		} else {
 			$rule['id']                        = $data['next_id'];
 			$data['rules'][ $data['next_id'] ] = $rule;
 			++$data['next_id'];
-			$msg = 'Redirect added.';
+			$code = 'added';
 		}
 		trafficflow_redirects_save( $data );
-		return $msg;
+		return array(
+			'notice' => $code,
+			'form'   => null,
+		);
 	}
 
 	if ( 'delete' === $action ) {
@@ -367,9 +510,12 @@ function trafficflow_redirects_handle_actions() {
 			$data = trafficflow_redirects_data();
 			unset( $data['rules'][ $id ] );
 			trafficflow_redirects_save( $data );
-			return 'Redirect deleted.';
+			return array(
+				'notice' => 'deleted',
+				'form'   => null,
+			);
 		}
 	}
 
-	return '';
+	return $none;
 }
