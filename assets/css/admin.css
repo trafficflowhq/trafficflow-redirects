@@ -273,3 +273,13 @@
 		transition: background-color 0.1s ease, left 0.1s ease;
 	}
 }
+
+/* Bulk delete: the chosen rules as a list, long paths wrap. */
+.trafficflow-redirects-confirm-list {
+	margin-left: 2em;
+	list-style: disc;
+}
+
+.trafficflow-redirects-confirm-list code {
+	word-break: break-all;
+}
