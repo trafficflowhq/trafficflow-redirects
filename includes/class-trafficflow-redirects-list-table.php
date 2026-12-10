@@ -61,6 +61,19 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	}
 
 	/**
+	 * The sortable columns: A → Z on the first click.
+	 *
+	 * @return array<string, array{0: string, 1: bool, 2: string, 3: string}>
+	 */
+	protected function get_sortable_columns() {
+		$columns = [];
+		foreach ( array_intersect_key( $this->get_columns(), trafficflow_redirects_sort_keys() ) as $key => $label ) {
+			$columns[ $key ] = [ $key, false, $label, sprintf( 'Table ordered by %s.', strtolower( $label ) ) ];
+		}
+		return $columns;
+	}
+
+	/**
 	 * The column that holds the row actions.
 	 *
 	 * @return string
@@ -75,7 +88,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 * @return void
 	 */
 	public function prepare_items() {
-		$this->_column_headers = [ $this->get_columns(), [], [], 'source' ];
+		$this->_column_headers = [ $this->get_columns(), [], $this->get_sortable_columns(), 'source' ];
 
 		$total = count( $this->rules );
 		$this->set_pagination_args(
