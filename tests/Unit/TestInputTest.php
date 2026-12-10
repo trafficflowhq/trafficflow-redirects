@@ -15,6 +15,7 @@ it( 'reads the path and query of an address to test', function ( string $value, 
 		'pattern'           => [ '#^/alt/(.*)$#', [ 'path' => '', 'query' => '', 'error' => 'pattern' ] ],
 		'other domain'      => [ 'https://example.com/alt/', [ 'path' => '', 'query' => '', 'error' => 'other_domain' ] ],
 		'scheme-less other' => [ '//example.com/alt/', [ 'path' => '', 'query' => '', 'error' => 'other_domain' ] ],
+		'domain, no scheme' => [ 'example.com/alt/', [ 'path' => '', 'query' => '', 'error' => 'other_domain' ] ],
 	]
 );
 

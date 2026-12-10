@@ -596,10 +596,14 @@ function trafficflow_redirects_render_test_result( $input, $rules ) {
 				'' === $to ? esc_html( 'Gone' ) : $code( $to ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $code.
 			);
 			$from = $to;
+			// A target with its own query string passes that one on, as on the site.
+			if ( false !== strpos( $to, '?' ) ) {
+				$query = (string) wp_parse_url( $to, PHP_URL_QUERY );
+			}
 			$path = (string) trafficflow_redirects_target_path( $hop['target'] );
 		}
 		echo '</ol>';
-	}
+	}//end if
 
 	$last  = end( $trace['hops'] );
 	$count = count( $trace['hops'] );
