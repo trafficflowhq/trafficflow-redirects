@@ -37,6 +37,20 @@ require_once __DIR__ . '/includes/rules.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/transfer.php';
 
+add_action( 'init', 'trafficflow_redirects_load_textdomain', 0 );
+
+/**
+ * Load the bundled translations, whether the plugin runs as a normal or a must-use plugin.
+ *
+ * @return void
+ */
+function trafficflow_redirects_load_textdomain() {
+	load_textdomain(
+		'trafficflow-redirects',
+		__DIR__ . '/languages/trafficflow-redirects-' . determine_locale() . '.mo'
+	);
+}
+
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once __DIR__ . '/includes/class-trafficflow-redirects-cli.php';
 }

@@ -37,7 +37,7 @@ add_filter( 'removable_query_args', 'trafficflow_redirects_removable_query_args'
  * @return void
  */
 function trafficflow_redirects_admin_menu() {
-	$hook = add_management_page( 'Redirects', 'Redirects', 'manage_options', 'trafficflow-redirects', 'trafficflow_redirects_admin_page' );
+	$hook = add_management_page( __( 'Redirects', 'trafficflow-redirects' ), __( 'Redirects', 'trafficflow-redirects' ), 'manage_options', 'trafficflow-redirects', 'trafficflow_redirects_admin_page' );
 	if ( $hook ) {
 		add_action( 'load-' . $hook, 'trafficflow_redirects_load_page' );
 	}
@@ -245,18 +245,17 @@ function trafficflow_redirects_has_content( $path ) {
  * @return string Empty for an unknown code.
  */
 function trafficflow_redirects_notice_text( $code, $count = 0 ) {
-	$one   = 1 === $count;
 	$texts = [
-		'added'         => 'Redirect added.',
-		'updated'       => 'Redirect updated.',
-		'deleted'       => 'Redirect deleted.',
-		'enabled'       => 'Redirect switched on.',
-		'disabled'      => 'Redirect switched off.',
-		'bulk_enabled'  => sprintf( $one ? '%d redirect switched on.' : '%d redirects switched on.', $count ),
-		'bulk_disabled' => sprintf( $one ? '%d redirect switched off.' : '%d redirects switched off.', $count ),
-		'bulk_deleted'  => sprintf( $one ? '%d redirect deleted.' : '%d redirects deleted.', $count ),
-		'none_selected' => 'No redirects selected. Tick the redirects to change first.',
-		'no_action'     => 'No bulk action chosen. Choose Enable, Disable or Delete first.',
+		'added'         => __( 'Redirect added.', 'trafficflow-redirects' ),
+		'updated'       => __( 'Redirect updated.', 'trafficflow-redirects' ),
+		'deleted'       => __( 'Redirect deleted.', 'trafficflow-redirects' ),
+		'enabled'       => __( 'Redirect switched on.', 'trafficflow-redirects' ),
+		'disabled'      => __( 'Redirect switched off.', 'trafficflow-redirects' ),
+		'bulk_enabled'  => sprintf( /* translators: %d: number of redirects. */ _n( '%d redirect switched on.', '%d redirects switched on.', $count, 'trafficflow-redirects' ), $count ),
+		'bulk_disabled' => sprintf( /* translators: %d: number of redirects. */ _n( '%d redirect switched off.', '%d redirects switched off.', $count, 'trafficflow-redirects' ), $count ),
+		'bulk_deleted'  => sprintf( /* translators: %d: number of redirects. */ _n( '%d redirect deleted.', '%d redirects deleted.', $count, 'trafficflow-redirects' ), $count ),
+		'none_selected' => __( 'No redirects selected. Tick the redirects to change first.', 'trafficflow-redirects' ),
+		'no_action'     => __( 'No bulk action chosen. Choose Enable, Disable or Delete first.', 'trafficflow-redirects' ),
 	];
 	return $texts[ $code ] ?? '';
 }
@@ -338,18 +337,18 @@ function trafficflow_redirects_admin_page() {
 	$table->prepare_items();
 
 	echo '<div class="wrap trafficflow-redirects">';
-	echo '<h1 class="wp-heading-inline">Redirects</h1> ';
+	echo '<h1 class="wp-heading-inline">' . esc_html__( 'Redirects', 'trafficflow-redirects' ) . '</h1> ';
 	printf(
 		'<a href="%s" class="page-title-action"%s>%s</a>',
 		esc_url( trafficflow_redirects_list_url( [ 'panel' => 'add' ] ) ),
 		$open && ! $edit_id ? ' aria-current="true"' : '',
-		esc_html( 'Add redirect' )
+		esc_html__( 'Add redirect', 'trafficflow-redirects' )
 	);
 	printf(
 		' <a href="%s" class="page-title-action"%s>%s</a>',
 		esc_url( trafficflow_redirects_list_url( [ 'panel' => 'test' ] ) ),
 		null !== $test ? ' aria-current="true"' : '',
-		esc_html( 'Test a URL' )
+		esc_html__( 'Test a URL', 'trafficflow-redirects' )
 	);
 	echo '<hr class="wp-header-end">';
 
@@ -360,10 +359,11 @@ function trafficflow_redirects_admin_page() {
 		if ( $saved && in_array( $code, [ 'enabled', 'disabled' ], true ) ) {
 			$text .= sprintf( ' <code>%s</code>', esc_html( $saved['source'] ) );
 		} elseif ( $saved ) {
-			$text .= sprintf(
-				' Saved as <code>%s</code> → <code>%s</code> (%d).',
-				esc_html( $saved['source'] ),
-				esc_html( '' === $saved['target'] ? '—' : $saved['target'] ),
+			$text .= ' ' . sprintf(
+				/* translators: 1: source path, 2: target, 3: status code. */
+				esc_html__( 'Saved as %1$s → %2$s (%3$d).', 'trafficflow-redirects' ),
+				'<code>' . esc_html( $saved['source'] ) . '</code>',
+				'<code>' . esc_html( '' === $saved['target'] ? '—' : $saved['target'] ) . '</code>',
 				(int) $saved['status']
 			);
 		}
@@ -392,15 +392,16 @@ function trafficflow_redirects_admin_page() {
 			printf( '<input type="hidden" name="%s" value="%s">', esc_attr( $name ), esc_attr( (string) $value ) );
 		}
 	}
-	$table->search_box( 'Search redirects', 'trafficflow-redirects-search' );
+	$table->search_box( __( 'Search redirects', 'trafficflow-redirects' ), 'trafficflow-redirects-search' );
 	$table->display();
 	echo '</form>';
 	printf(
 		'<p class="description">%s</p>',
 		esc_html(
 			'' === $used['since']
-				? '«Last used» counts the visits a rule redirects from now on. Visits a page cache answers are not counted.'
-				: sprintf( '«Last used» counts the visits a rule redirected since %s. Visits a page cache answers are not counted.', wp_date( get_option( 'date_format' ), (int) strtotime( $used['since'] . ' 12:00' ) ) )
+				? __( '«Last used» counts the visits a rule redirects from now on. Visits a page cache answers are not counted.', 'trafficflow-redirects' )
+				/* translators: %s: date. */
+				: sprintf( __( '«Last used» counts the visits a rule redirected since %s. Visits a page cache answers are not counted.', 'trafficflow-redirects' ), wp_date( get_option( 'date_format' ), (int) strtotime( $used['since'] . ' 12:00' ) ) )
 		)
 	);
 
@@ -436,27 +437,36 @@ function trafficflow_redirects_render_panel( $form, $rule, $edit_id ) {
 	printf( '<input type="hidden" name="id" value="%d">', (int) $edit_id );
 
 	echo '<div class="trafficflow-redirects-panel-head">';
-	printf( '<h2>%s</h2>', esc_html( $edit_id ? 'Edit redirect' : 'Add redirect' ) );
+	printf( '<h2>%s</h2>', esc_html( $edit_id ? __( 'Edit redirect', 'trafficflow-redirects' ) : __( 'Add redirect', 'trafficflow-redirects' ) ) );
 	printf(
 		'<p class="description">%s</p>',
-		esc_html( $edit_id ? sprintf( 'Rule #%d, highlighted in the list below.', $edit_id ) : 'A rule matches the path on every domain of this site.' )
+		esc_html(
+			$edit_id
+				/* translators: %d: rule ID. */
+				? sprintf( __( 'Rule #%d, highlighted in the list below.', 'trafficflow-redirects' ), $edit_id )
+				: __( 'A rule matches the path on every domain of this site.', 'trafficflow-redirects' )
+		)
 	);
 	echo '</div>';
 
 	echo '<div class="trafficflow-redirects-fields">';
 	printf(
-		'<p class="trafficflow-redirects-field"><label for="trafficflow-redirects-source">Source path</label><input type="text" id="trafficflow-redirects-source" name="source" class="code" value="%s" placeholder="/old-url/ or #^/pattern$#" required autofocus%s%s></p>',
+		'<p class="trafficflow-redirects-field"><label for="trafficflow-redirects-source">%s</label><input type="text" id="trafficflow-redirects-source" name="source" class="code" value="%s" placeholder="%s" required autofocus%s%s></p>',
+		esc_html__( 'Source path', 'trafficflow-redirects' ),
 		esc_attr( (string) ( $values['source'] ?? '' ) ),
+		esc_attr__( '/old-url/ or #^/pattern$#', 'trafficflow-redirects' ),
 		$messages, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute.
 		$invalid // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute.
 	);
 	echo '<span class="trafficflow-redirects-arrow" aria-hidden="true">→</span>';
 	printf(
-		'<p class="trafficflow-redirects-field"><label for="trafficflow-redirects-target">Target</label><input type="text" id="trafficflow-redirects-target" name="target" class="code" value="%s" placeholder="/new-url/ (empty for 410)"%s></p>',
+		'<p class="trafficflow-redirects-field"><label for="trafficflow-redirects-target">%s</label><input type="text" id="trafficflow-redirects-target" name="target" class="code" value="%s" placeholder="%s"%s></p>',
+		esc_html__( 'Target', 'trafficflow-redirects' ),
 		esc_attr( (string) ( $values['target'] ?? '' ) ),
+		esc_attr__( '/new-url/ (empty for 410)', 'trafficflow-redirects' ),
 		$messages // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute.
 	);
-	echo '<p class="trafficflow-redirects-field"><label for="trafficflow-redirects-status">Status</label><select id="trafficflow-redirects-status" name="status">';
+	echo '<p class="trafficflow-redirects-field"><label for="trafficflow-redirects-status">' . esc_html__( 'Status', 'trafficflow-redirects' ) . '</label><select id="trafficflow-redirects-status" name="status">';
 	foreach ( trafficflow_redirects_status_labels() as $code => $label ) {
 		printf( '<option value="%d"%s>%s</option>', (int) $code, selected( $status, $code, false ), esc_html( $code . ' ' . $label ) );
 	}
@@ -465,24 +475,28 @@ function trafficflow_redirects_render_panel( $form, $rule, $edit_id ) {
 
 	if ( $errors || $warnings ) {
 		echo '<div id="trafficflow-redirects-messages">';
-		trafficflow_redirects_render_messages( $errors, 'error', 'Nothing was saved.' );
-		trafficflow_redirects_render_messages( $warnings, 'warning', 'Check before saving. The rule is not saved yet: change it, or choose «Save anyway».' );
+		trafficflow_redirects_render_messages( $errors, 'error', __( 'Nothing was saved.', 'trafficflow-redirects' ) );
+		trafficflow_redirects_render_messages( $warnings, 'warning', __( 'Check before saving. The rule is not saved yet: change it, or choose «Save anyway».', 'trafficflow-redirects' ) );
 		echo '</div>';
 	}
 
 	echo '<div class="trafficflow-redirects-panel-foot">';
 	printf(
-		'<label><input type="checkbox" name="regex" value="1"%s> Regex <span class="description">(PCRE, the target may use <code>$1</code>)</span></label>',
-		checked( ! empty( $values['regex'] ), true, false )
+		'<label><input type="checkbox" name="regex" value="1"%s> %s <span class="description">%s</span></label>',
+		checked( ! empty( $values['regex'] ), true, false ),
+		esc_html__( 'Regex', 'trafficflow-redirects' ),
+		/* translators: %s: $1. */
+		sprintf( esc_html__( '(PCRE, the target may use %s)', 'trafficflow-redirects' ), '<code>$1</code>' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped text, fixed code.
 	);
-	printf( '<label><input type="checkbox" name="enabled" value="1"%s> Active</label>', checked( $enabled, true, false ) );
-	printf( '<a class="trafficflow-redirects-cancel" href="%s">Cancel</a>', esc_url( trafficflow_redirects_list_url() ) );
+	printf( '<label><input type="checkbox" name="enabled" value="1"%s> %s</label>', checked( $enabled, true, false ), esc_html__( 'Active', 'trafficflow-redirects' ) );
+	printf( '<a class="trafficflow-redirects-cancel" href="%s">%s</a>', esc_url( trafficflow_redirects_list_url() ), esc_html__( 'Cancel', 'trafficflow-redirects' ) );
 	// The primary button comes first: the first submit button is the one Enter presses, never «Save anyway».
-	printf( '<button type="submit" class="button button-primary">%s</button>', esc_html( $edit_id ? 'Update redirect' : 'Add redirect' ) );
+	printf( '<button type="submit" class="button button-primary">%s</button>', esc_html( $edit_id ? __( 'Update redirect', 'trafficflow-redirects' ) : __( 'Add redirect', 'trafficflow-redirects' ) ) );
 	if ( $warnings ) {
 		printf(
-			'<button type="submit" class="button" name="confirm" value="%s">Save anyway</button>',
-			esc_attr( (string) $form['fingerprint'] )
+			'<button type="submit" class="button" name="confirm" value="%s">%s</button>',
+			esc_attr( (string) $form['fingerprint'] ),
+			esc_html__( 'Save anyway', 'trafficflow-redirects' )
 		);
 	}
 	echo '</div>';
@@ -501,8 +515,9 @@ function trafficflow_redirects_render_delete_confirm( $ids, $rules ) {
 	$count = count( $ids );
 
 	echo '<div class="trafficflow-redirects-confirm">';
-	printf( '<h2>%s</h2>', esc_html( sprintf( 1 === $count ? 'Delete %d redirect?' : 'Delete %d redirects?', $count ) ) );
-	echo '<p>' . esc_html( 'These rules will be deleted. Their source paths then answer like any other address of the site, often with «Page not found».' ) . '</p>';
+	/* translators: %d: number of redirects. */
+	printf( '<h2>%s</h2>', esc_html( sprintf( _n( 'Delete %d redirect?', 'Delete %d redirects?', $count, 'trafficflow-redirects' ), $count ) ) );
+	echo '<p>' . esc_html__( 'These rules will be deleted. Their source paths then answer like any other address of the site, often with «Page not found».', 'trafficflow-redirects' ) . '</p>';
 	echo '<ul class="trafficflow-redirects-confirm-list">';
 	foreach ( $ids as $id ) {
 		$rule = $rules[ $id ];
@@ -521,8 +536,8 @@ function trafficflow_redirects_render_delete_confirm( $ids, $rules ) {
 	foreach ( $ids as $id ) {
 		printf( '<input type="hidden" name="id[]" value="%d">', (int) $id );
 	}
-	printf( '<p class="submit"><button type="submit" class="button button-primary">%s</button> ', esc_html( 1 === $count ? 'Delete redirect' : 'Delete redirects' ) );
-	printf( '<a class="button" href="%s">Cancel</a></p>', esc_url( trafficflow_redirects_list_url() ) );
+	printf( '<p class="submit"><button type="submit" class="button button-primary">%s</button> ', esc_html( _n( 'Delete redirect', 'Delete redirects', $count, 'trafficflow-redirects' ) ) );
+	printf( '<a class="button" href="%s">%s</a></p>', esc_url( trafficflow_redirects_list_url() ), esc_html__( 'Cancel', 'trafficflow-redirects' ) );
 	echo '</form></div>';
 }
 
@@ -541,12 +556,15 @@ function trafficflow_redirects_render_test( $raw, $rules, $args ) {
 	foreach ( $args as $name => $value ) {
 		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( $name ), esc_attr( (string) $value ) );
 	}
-	echo '<div class="trafficflow-redirects-panel-head"><h2>Test a URL</h2>';
-	echo '<p class="description">' . esc_html( 'Shows the redirects a visitor of this address goes through. Switched-off rules are skipped, as on the site.' ) . '</p></div>';
+	echo '<div class="trafficflow-redirects-panel-head"><h2>' . esc_html__( 'Test a URL', 'trafficflow-redirects' ) . '</h2>';
+	echo '<p class="description">' . esc_html__( 'Shows the redirects a visitor of this address goes through. Switched-off rules are skipped, as on the site.', 'trafficflow-redirects' ) . '</p></div>';
 	printf(
-		'<p class="trafficflow-redirects-test-field"><label for="trafficflow-redirects-test-input">URL or path</label><input type="text" id="trafficflow-redirects-test-input" name="test" class="code" value="%s" placeholder="/old-url/ or https://…"%s> <button type="submit" class="button">Test</button></p>',
+		'<p class="trafficflow-redirects-test-field"><label for="trafficflow-redirects-test-input">%1$s</label><input type="text" id="trafficflow-redirects-test-input" name="test" class="code" value="%2$s" placeholder="%3$s"%4$s> <button type="submit" class="button">%5$s</button></p>',
+		esc_html__( 'URL or path', 'trafficflow-redirects' ),
 		esc_attr( $raw ),
-		'' === $raw ? ' autofocus' : ''
+		esc_attr__( '/old-url/ or https://…', 'trafficflow-redirects' ),
+		'' === $raw ? ' autofocus' : '',
+		esc_html__( 'Test', 'trafficflow-redirects' )
 	);
 	echo '</form>';
 
@@ -565,12 +583,12 @@ function trafficflow_redirects_render_test( $raw, $rules, $args ) {
  */
 function trafficflow_redirects_render_test_result( $input, $rules ) {
 	$errors = [
-		'empty'        => 'Enter a URL or a path of this site.',
-		'pattern'      => 'Enter an address, not a pattern: for example /produkt/old/.',
-		'other_domain' => 'This address is on another domain. Rules only catch addresses of this site.',
+		'empty'        => __( 'Enter a URL or a path of this site.', 'trafficflow-redirects' ),
+		'pattern'      => __( 'Enter an address, not a pattern: for example /produkt/old/.', 'trafficflow-redirects' ),
+		'other_domain' => __( 'This address is on another domain. Rules only catch addresses of this site.', 'trafficflow-redirects' ),
 	];
 	if ( '' !== $input['error'] ) {
-		trafficflow_redirects_render_messages( [ $errors[ $input['error'] ] ?? '' ], 'warning', 'Nothing to test.' );
+		trafficflow_redirects_render_messages( [ $errors[ $input['error'] ] ?? '' ], 'warning', __( 'Nothing to test.', 'trafficflow-redirects' ) );
 		return;
 	}
 
@@ -582,18 +600,19 @@ function trafficflow_redirects_render_test_result( $input, $rules ) {
 	$from  = '' === $query ? $input['path'] : $input['path'] . '?' . $query;
 	$path  = $input['path'];
 
-	echo '<div class="trafficflow-redirects-test-result"><h3>Result</h3>';
+	echo '<div class="trafficflow-redirects-test-result"><h3>' . esc_html__( 'Result', 'trafficflow-redirects' ) . '</h3>';
 	if ( $trace['hops'] ) {
 		echo '<ol>';
 		foreach ( $trace['hops'] as $hop ) {
 			$to = 410 === $hop['status'] ? '' : trafficflow_redirects_with_query( $hop['target'], $query );
 			printf(
-				'<li>%1$s → <a href="%2$s">rule #%3$d</a> (%4$d) → %5$s</li>',
+				'<li>%1$s → <a href="%2$s">%3$s</a> (%4$d) → %5$s</li>',
 				$code( $from ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $code.
 				esc_url( trafficflow_redirects_list_url( [ 'edit' => $hop['id'] ] ) ),
-				(int) $hop['id'],
+				/* translators: %d: rule ID. */
+				esc_html( sprintf( __( 'rule #%d', 'trafficflow-redirects' ), (int) $hop['id'] ) ),
 				(int) $hop['status'],
-				'' === $to ? esc_html( 'Gone' ) : $code( $to ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $code.
+				'' === $to ? esc_html__( 'Gone', 'trafficflow-redirects' ) : $code( $to ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $code.
 			);
 			$from = $to;
 			// A target with its own query string passes that one on, as on the site.
@@ -608,18 +627,26 @@ function trafficflow_redirects_render_test_result( $input, $rules ) {
 	$last  = end( $trace['hops'] );
 	$count = count( $trace['hops'] );
 	if ( $trace['loop'] ) {
-		$end = esc_html( 'Loop or too many redirects in a row: browsers stop with an error. Fix one of the rules above.' );
+		$end = esc_html__( 'Loop or too many redirects in a row: browsers stop with an error. Fix one of the rules above.', 'trafficflow-redirects' );
 	} elseif ( false !== $last && 410 === $last['status'] ) {
-		$end = esc_html( 'Ends with 410 Gone.' );
+		$end = esc_html__( 'Ends with 410 Gone.', 'trafficflow-redirects' );
 	} elseif ( false !== $last && '' === $path ) {
-		$end = sprintf( 'Leaves this site for %s.', $code( $last['target'] ) );
+		/* translators: %s: address on another site. */
+		$end = sprintf( esc_html__( 'Leaves this site for %s.', 'trafficflow-redirects' ), $code( $last['target'] ) );
 	} elseif ( ! $count ) {
-		$end = esc_html( '/' === trafficflow_redirects_path_key( $path ) ? 'The homepage is never redirected.' : 'No rule matches. WordPress answers this address itself.' );
+		$end = esc_html( '/' === trafficflow_redirects_path_key( $path ) ? __( 'The homepage is never redirected.', 'trafficflow-redirects' ) : __( 'No rule matches. WordPress answers this address itself.', 'trafficflow-redirects' ) );
 	} else {
-		$end = sprintf( 'Ends at %s, where no rule matches.', $code( $from ) );
+		/* translators: %s: path. */
+		$end = sprintf( esc_html__( 'Ends at %s, where no rule matches.', 'trafficflow-redirects' ), $code( $from ) );
 	}
 	if ( $count > 1 && ! $trace['loop'] ) {
-		$end .= ' ' . esc_html( sprintf( 'A chain of %d redirects: point the first rule straight at the end, so visitors and search engines save a step.', $count ) );
+		$end .= ' ' . esc_html(
+			sprintf(
+				/* translators: %d: number of redirects, 2 or more. */
+				_n( 'A chain of %d redirects: point the first rule straight at the end, so visitors and search engines save a step.', 'A chain of %d redirects: point the first rule straight at the end, so visitors and search engines save a step.', $count, 'trafficflow-redirects' ),
+				$count
+			)
+		);
 	}
 	if ( ! $trace['loop'] && ( false === $last || 410 !== $last['status'] ) && '' !== $path ) {
 		$off = trafficflow_redirects_match( $path, trafficflow_redirects_compile( $rules, false ) );
@@ -627,7 +654,8 @@ function trafficflow_redirects_render_test_result( $input, $rules ) {
 			$end .= ' ' . sprintf(
 				'<a href="%s">%s</a>',
 				esc_url( trafficflow_redirects_list_url( [ 'edit' => $off['id'] ] ) ),
-				esc_html( sprintf( 'Rule #%d would catch it, but it is switched off.', $off['id'] ) )
+				/* translators: %d: rule ID. */
+				esc_html( sprintf( __( 'Rule #%d would catch it, but it is switched off.', 'trafficflow-redirects' ), $off['id'] ) )
 			);
 		}
 	}
@@ -665,10 +693,10 @@ function trafficflow_redirects_render_messages( $messages, $type, $heading ) {
  */
 function trafficflow_redirects_status_labels() {
 	return [
-		301 => 'Moved Permanently',
-		302 => 'Found',
-		307 => 'Temporary Redirect',
-		410 => 'Gone',
+		301 => __( 'Moved Permanently', 'trafficflow-redirects' ),
+		302 => __( 'Found', 'trafficflow-redirects' ),
+		307 => __( 'Temporary Redirect', 'trafficflow-redirects' ),
+		410 => __( 'Gone', 'trafficflow-redirects' ),
 	];
 }
 

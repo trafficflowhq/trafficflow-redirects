@@ -16,6 +16,7 @@ Plugin folder, text domain and release zip: `trafficflow-redirects`.
 - **410 Gone:** leave the target empty and choose `410`.
 - **Query string kept:** a redirect keeps the request's query string, such as `utm_*` or `gclid`, unless the target has one of its own. A site turns this off with `add_filter( 'trafficflow_redirects_keep_query', '__return_false' );`.
 - **Admin page:** `Tools` → `Redirects` lists, searches, adds, edits and deletes rules.
+- **Languages:** English, German (`de_DE`, `de_CH`).
 The rules live in the option `trafficflow_redirects`, so each site keeps its own list. Every redirect the plugin sends carries the header `X-TrafficFlow-Redirect` (`redirect`, or `gone` for a 410).
 
 ## WP-CLI
@@ -85,6 +86,18 @@ composer lint:php && composer phpstan && composer test:php
 ```
 
 The code came from the kingnature repo as «kingnature Redirects» 1.0.0, in the folder `kingnature-redirects`. Its lint findings from that day are frozen, so only new code must pass every rule: per rule in `phpcs.xml.dist` and in `phpstan-baseline.neon`. When you fix a finding, remove it from the frozen list.
+
+After a string change, update the `.po` files in `languages/` and compile both:
+
+```bash
+msgfmt -c -o languages/trafficflow-redirects-de_DE.mo languages/trafficflow-redirects-de_DE.po
+```
+
+```bash
+msgfmt -c -o languages/trafficflow-redirects-de_CH.mo languages/trafficflow-redirects-de_CH.po
+```
+
+The texts address no one directly («Quellpfad eingeben.»), so they fit WordPress' `de_DE` (du) and `de_CH` (Sie). `de_CH` differs only in `ss` for `ß` and «» quotes.
 
 ## Release
 
