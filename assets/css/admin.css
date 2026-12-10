@@ -7,12 +7,22 @@
 	}
 
 	.trafficflow-redirects .column-status {
-		width: 4.5em;
+		width: 6em;
 	}
 
-	.trafficflow-redirects .column-type,
-	.trafficflow-redirects .column-active {
+	.trafficflow-redirects .column-type {
 		width: 5.5em;
+	}
+
+	.trafficflow-redirects .column-active {
+		width: 6.5em;
+	}
+
+	/* The 24 px switch fits the height of a text row. */
+	.trafficflow-redirects td.column-active {
+		padding-top: 6px;
+		padding-bottom: 6px;
+		line-height: 1;
 	}
 }
 
@@ -190,4 +200,76 @@
 	float: left;
 	margin: 6px 0 0 8px;
 	color: #50575e;
+}
+
+/* On/off switch: a 40 × 24 px button with the state as text too, not only as colour and knob position. */
+.trafficflow-redirects-switch {
+	display: inline-flex;
+	vertical-align: middle;
+	gap: 6px;
+	align-items: center;
+	min-height: 24px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: #1d2327;
+	cursor: pointer;
+}
+
+.trafficflow-redirects-switch-track {
+	position: relative;
+	width: 40px;
+	height: 24px;
+	border-radius: 12px;
+	background: #787c82;
+}
+
+.trafficflow-redirects-switch-track::after {
+	content: "";
+	position: absolute;
+	top: 4px;
+	left: 4px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #fff;
+}
+
+.trafficflow-redirects-switch[aria-pressed="true"] .trafficflow-redirects-switch-track {
+	background: #2271b1;
+}
+
+.trafficflow-redirects-switch[aria-pressed="true"] .trafficflow-redirects-switch-track::after {
+	left: 20px;
+}
+
+.trafficflow-redirects-switch:hover .trafficflow-redirects-switch-track {
+	background: #50575e;
+}
+
+.trafficflow-redirects-switch[aria-pressed="true"]:hover .trafficflow-redirects-switch-track {
+	background: #135e96;
+}
+
+.trafficflow-redirects-switch:focus-visible {
+	border-radius: 14px;
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+}
+
+.trafficflow-redirects-switch:active .trafficflow-redirects-switch-track {
+	background: #1d2327;
+}
+
+.trafficflow-redirects .row-actions .button-link {
+	color: #2271b1;
+	font-size: 13px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+	.trafficflow-redirects-switch-track,
+	.trafficflow-redirects-switch-track::after {
+		transition: background-color 0.1s ease, left 0.1s ease;
+	}
 }
