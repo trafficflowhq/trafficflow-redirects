@@ -449,10 +449,36 @@ function trafficflow_redirects_fingerprint( array $rule ): string {
 }
 
 /**
- * The rules for the list: those whose source or target contains the search text, newest first.
+ * Columns the list can be sorted by, with the value each rule is sorted on.
+ *
+ * @return array<string, callable> Column key → function that gets a rule and returns a string or number.
+ */
+function trafficflow_redirects_sort_keys(): array {
+	return [
+		'source' => static function ( array $rule ): string {
+			return strtolower( (string) $rule['source'] );
+		},
+		'target' => static function ( array $rule ): string {
+			return strtolower( (string) $rule['target'] );
+		},
+		'status' => static function ( array $rule ): int {
+			return (int) $rule['status'];
+		},
+		'type'   => static function ( array $rule ): int {
+			return empty( $rule['regex'] ) ? 0 : 1;
+		},
+		'active' => static function ( array $rule ): int {
+			return ! isset( $rule['enabled'] ) || $rule['enabled'] ? 0 : 1;
+		},
+	];
+}
+
+/**
+ * The rules for the list: those whose source or target contains the search text, sorted by the chosen column (A → Z
+ * by default, Z → A with order=desc), newest first without a choice and among equal values.
  *
  * @param array<int, array<string, mixed>> $rules Stored rules, keyed by ID.
- * @param array<string, string|int>        $args  List state from trafficflow_redirects_list_args(): s.
+ * @param array<string, string|int>        $args  List state from trafficflow_redirects_list_args(): s, orderby, order.
  * @return list<array<string, mixed>> Rules, each with its ID.
  */
 function trafficflow_redirects_list_rules( array $rules, array $args ): array {
@@ -466,10 +492,15 @@ function trafficflow_redirects_list_rules( array $rules, array $args ): array {
 		$list[] = $rule;
 	}
 
+	$keys = trafficflow_redirects_sort_keys();
+	$key  = $keys[ (string) ( $args['orderby'] ?? '' ) ] ?? null;
+	$dir  = 'desc' === ( $args['order'] ?? '' ) ? -1 : 1;
+
 	usort(
 		$list,
-		static function ( array $a, array $b ): int {
-			return $b['id'] <=> $a['id'];
+		static function ( array $a, array $b ) use ( $key, $dir ): int {
+			$by = null === $key ? 0 : $dir * ( $key( $a ) <=> $key( $b ) );
+			return 0 !== $by ? $by : $b['id'] <=> $a['id'];
 		}
 	);
 
