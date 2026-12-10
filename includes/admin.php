@@ -93,7 +93,7 @@ function trafficflow_redirects_list_args( $query ) {
 			$value = absint( $raw );
 			$value = $value > 1 ? $value : '';
 		} elseif ( 's' === $name ) {
-			$value = sanitize_text_field( $raw );
+			$value = trafficflow_redirects_clean_input( $raw );
 		} else {
 			$value = sanitize_key( $raw );
 		}
@@ -113,6 +113,12 @@ function trafficflow_redirects_list_args( $query ) {
 function trafficflow_redirects_list_url( $extra = [] ) {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list state, sanitized in trafficflow_redirects_list_args().
 	$args = array_merge( [ 'page' => 'trafficflow-redirects' ], trafficflow_redirects_list_args( $_GET ), $extra );
+	$args = array_map(
+		static function ( $value ) {
+			return is_string( $value ) ? rawurlencode( $value ) : $value;
+		},
+		$args
+	);
 	return add_query_arg( $args, admin_url( 'tools.php' ) );
 }
 
@@ -340,7 +346,7 @@ function trafficflow_redirects_render_panel( $form, $rule, $edit_id ) {
 	$errors   = is_array( $form ) ? (array) ( $form['errors'] ?? [] ) : [];
 	$warnings = is_array( $form ) ? (array) ( $form['warnings'] ?? [] ) : [];
 	$status   = (int) ( $values['status'] ?? 301 );
-	$enabled  = ! $values || ! empty( $values['enabled'] );
+	$enabled  = ! isset( $values['enabled'] ) || ! empty( $values['enabled'] );
 	$messages = $errors || $warnings ? ' aria-describedby="trafficflow-redirects-messages"' : '';
 	$invalid  = $errors ? ' aria-invalid="true"' : '';
 
@@ -392,13 +398,14 @@ function trafficflow_redirects_render_panel( $form, $rule, $edit_id ) {
 	);
 	printf( '<label><input type="checkbox" name="enabled" value="1"%s> Active</label>', checked( $enabled, true, false ) );
 	printf( '<a class="trafficflow-redirects-cancel" href="%s">Cancel</a>', esc_url( trafficflow_redirects_list_url() ) );
+	// The primary button comes first: the first submit button is the one Enter presses, never «Save anyway».
+	printf( '<button type="submit" class="button button-primary">%s</button>', esc_html( $edit_id ? 'Update redirect' : 'Add redirect' ) );
 	if ( $warnings ) {
 		printf(
 			'<button type="submit" class="button" name="confirm" value="%s">Save anyway</button>',
 			esc_attr( (string) $form['fingerprint'] )
 		);
 	}
-	printf( '<button type="submit" class="button button-primary">%s</button>', esc_html( $edit_id ? 'Update redirect' : 'Add redirect' ) );
 	echo '</div>';
 
 	echo '</form></div>';
