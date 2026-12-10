@@ -110,8 +110,12 @@ class TrafficFlow_Redirects_CLI {
 			$rules[ $id ]['last_used'] = $used['rules'][ $id ] ?? '';
 		}
 
-		$query = [ 's' => $assoc_args['search'] ?? '' ] + array_intersect_key( $assoc_args, array_flip( [ 'view', 'status', 'type', 'orderby', 'order' ] ) );
-		$list  = trafficflow_redirects_list_rules( $rules, trafficflow_redirects_list_args( $query ) );
+		$query = trafficflow_redirects_list_args( array_intersect_key( $assoc_args, array_flip( [ 'view', 'status', 'type', 'orderby', 'order' ] ) ) );
+		$text  = trafficflow_redirects_clean_input( (string) ( $assoc_args['search'] ?? '' ) );
+		if ( '' !== $text ) {
+			$query['s'] = $text;
+		}
+		$list  = trafficflow_redirects_list_rules( $rules, $query );
 		$items = [];
 		foreach ( $list as $rule ) {
 			$items[] = [
