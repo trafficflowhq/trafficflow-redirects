@@ -1,0 +1,202 @@
+<?php
+/**
+ * The list of rules on Tools → Redirects.
+ *
+ * @package TrafficFlowRedirects
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Rules one line each, 50 per page, with Edit and Delete under the source.
+ */
+class TrafficFlow_Redirects_List_Table extends WP_List_Table {
+
+	/**
+	 * The rules to show, already searched and in order.
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	private array $rules;
+
+	/**
+	 * ID of the rule to highlight: the one being edited or just saved.
+	 *
+	 * @var int
+	 */
+	private int $current;
+
+	/**
+	 * A table of rules.
+	 *
+	 * @param list<array<string, mixed>> $rules   The rules to show, each with its ID.
+	 * @param int                        $current ID of the rule to highlight; 0 for none.
+	 */
+	public function __construct( array $rules, int $current ) {
+		parent::__construct(
+			[
+				'singular' => 'redirect',
+				'plural'   => 'redirects',
+				'ajax'     => false,
+			]
+		);
+
+		$this->rules   = $rules;
+		$this->current = $current;
+	}
+
+	/**
+	 * The columns.
+	 *
+	 * @return array<string, string>
+	 */
+	public function get_columns() {
+		return [
+			'source' => 'Source',
+			'target' => 'Target',
+			'status' => 'Status',
+			'type'   => 'Type',
+			'active' => 'Active',
+		];
+	}
+
+	/**
+	 * The column that holds the row actions.
+	 *
+	 * @return string
+	 */
+	protected function get_default_primary_column_name() {
+		return 'source';
+	}
+
+	/**
+	 * The rules of the current page.
+	 *
+	 * @return void
+	 */
+	public function prepare_items() {
+		$this->_column_headers = [ $this->get_columns(), [], [], 'source' ];
+
+		$total = count( $this->rules );
+		$this->set_pagination_args(
+			[
+				'total_items' => $total,
+				'per_page'    => TRAFFICFLOW_REDIRECTS_PER_PAGE,
+				'total_pages' => (int) ceil( $total / TRAFFICFLOW_REDIRECTS_PER_PAGE ),
+			]
+		);
+
+		$this->items = array_slice( $this->rules, ( $this->get_pagenum() - 1 ) * TRAFFICFLOW_REDIRECTS_PER_PAGE, TRAFFICFLOW_REDIRECTS_PER_PAGE );
+	}
+
+	/**
+	 * The text of an empty list.
+	 *
+	 * @return void
+	 */
+	public function no_items() {
+		echo esc_html( 'No redirects found.' );
+	}
+
+	/**
+	 * One row, highlighted when it is the rule being edited or just saved.
+	 *
+	 * @param array<string, mixed> $item The rule.
+	 * @return void
+	 */
+	public function single_row( $item ) {
+		$class = (int) $item['id'] === $this->current ? ' class="trafficflow-redirects-current"' : '';
+		echo '<tr' . $class . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute.
+		$this->single_row_columns( $item );
+		echo '</tr>';
+	}
+
+	/**
+	 * A path on one line; the whole path shows on hover.
+	 *
+	 * @param string $path Path or URL.
+	 * @return string
+	 */
+	private function path( string $path ): string {
+		return sprintf( '<span class="trafficflow-redirects-path" title="%1$s">%1$s</span>', esc_attr( $path ) );
+	}
+
+	/**
+	 * The source, and for the highlighted row a hint for screen readers.
+	 *
+	 * @param array<string, mixed> $item The rule.
+	 * @return string
+	 */
+	protected function column_source( $item ) {
+		$hint = (int) $item['id'] === $this->current ? '<span class="screen-reader-text"> (highlighted)</span>' : '';
+		return $this->path( (string) $item['source'] ) . $hint;
+	}
+
+	/**
+	 * Edit and Delete under the source.
+	 *
+	 * @param array<string, mixed> $item        The rule.
+	 * @param string               $column_name Column key.
+	 * @param string               $primary     Key of the primary column.
+	 * @return string
+	 */
+	protected function handle_row_actions( $item, $column_name, $primary ) {
+		if ( $primary !== $column_name ) {
+			return '';
+		}
+
+		$id     = (int) $item['id'];
+		$source = (string) $item['source'];
+		$delete = wp_nonce_url(
+			trafficflow_redirects_list_url(
+				[
+					'trafficflow_redirects_action' => 'delete',
+					'id'                           => $id,
+				]
+			),
+			'trafficflow_redirects_delete_' . $id
+		);
+
+		return $this->row_actions(
+			[
+				'edit'   => sprintf(
+					'<a href="%s" aria-label="%s">Edit</a>',
+					esc_url( trafficflow_redirects_list_url( [ 'edit' => $id ] ) ),
+					esc_attr( sprintf( 'Edit redirect %s', $source ) )
+				),
+				'delete' => sprintf(
+					'<a href="%s" class="submitdelete" aria-label="%s" onclick="return confirm( this.dataset.confirm );" data-confirm="%s">Delete</a>',
+					esc_url( $delete ),
+					esc_attr( sprintf( 'Delete redirect %s', $source ) ),
+					esc_attr( sprintf( 'Delete the redirect %s?', $source ) )
+				),
+			]
+		);
+	}
+
+	/**
+	 * The other cells.
+	 *
+	 * @param array<string, mixed> $item        The rule.
+	 * @param string               $column_name Column key.
+	 * @return string
+	 */
+	public function column_default( $item, $column_name ) {
+		$status = (int) $item['status'];
+
+		switch ( $column_name ) {
+			case 'target':
+				return 410 === $status ? '<span aria-hidden="true">—</span><span class="screen-reader-text">No target</span>' : $this->path( (string) $item['target'] );
+			case 'status':
+				return sprintf( '<abbr title="%s">%d</abbr>', esc_attr( trafficflow_redirects_status_labels()[ $status ] ?? '' ), $status );
+			case 'type':
+				return empty( $item['regex'] )
+					? '<span class="trafficflow-redirects-type">Path</span>'
+					: '<span class="trafficflow-redirects-type is-regex">Regex</span>';
+			case 'active':
+				return ! isset( $item['enabled'] ) || $item['enabled'] ? esc_html( 'Active' ) : esc_html( 'Off' );
+		}
+
+		return '';
+	}
+}
