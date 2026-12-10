@@ -75,3 +75,15 @@ if ( ! function_exists( 'apply_filters' ) ) {
 		return null === $callback ? $value : $callback( $value, ...$args );
 	}
 }
+
+if ( ! function_exists( '__' ) ) {
+	function __( $text, $domain = 'default' ) {
+		return $text;
+	}
+}
+
+if ( ! function_exists( '_n' ) ) {
+	function _n( $single, $plural, $number, $domain = 'default' ) {
+		return 1 === (int) $number ? $single : $plural;
+	}
+}

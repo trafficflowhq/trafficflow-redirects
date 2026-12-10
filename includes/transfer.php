@@ -106,7 +106,7 @@ function trafficflow_redirects_plan_import( array $rows, array $rules, int $next
 				'row'    => $line,
 				'source' => '',
 				'result' => 'skip',
-				'detail' => 'Not a rule.',
+				'detail' => __( 'Not a rule.', 'trafficflow-redirects' ),
 			];
 			continue;
 		}
@@ -181,16 +181,16 @@ function trafficflow_redirects_audit( array $rules ): array {
 
 		if ( ! empty( $rule['regex'] ) ) {
 			if ( ! trafficflow_redirects_is_pattern( $source ) ) {
-				$add( $id, $rule, 'broken pattern', 'The pattern is not valid, so the rule never runs.' );
+				$add( $id, $rule, 'broken pattern', __( 'The pattern is not valid, so the rule never runs.', 'trafficflow-redirects' ) );
 			}
 			continue;
 		}
 		if ( strcspn( $source, '?#' ) < strlen( $source ) ) {
-			$add( $id, $rule, 'never matches', 'The source contains ? or #, a request path never does. Remove everything from the ? or # on.' );
+			$add( $id, $rule, 'never matches', __( 'The source contains ? or #, a request path never does. Remove everything from the ? or # on.', 'trafficflow-redirects' ) );
 			continue;
 		}
 		if ( '/' === trafficflow_redirects_path_key( $source ) ) {
-			$add( $id, $rule, 'never matches', 'The homepage is never redirected.' );
+			$add( $id, $rule, 'never matches', __( 'The homepage is never redirected.', 'trafficflow-redirects' ) );
 			continue;
 		}
 		if ( isset( $rule['enabled'] ) && ! $rule['enabled'] ) {
@@ -199,14 +199,14 @@ function trafficflow_redirects_audit( array $rules ): array {
 
 		$winner = (int) ( $compiled['exact'][ trafficflow_redirects_path_key( $source ) ][2] ?? $id );
 		if ( $winner !== $id ) {
-			$add( $id, $rule, 'never matches', sprintf( 'Rule #%d redirects the same path and wins.', $winner ) );
+			$add( $id, $rule, 'never matches', sprintf( /* translators: %d: rule ID. */ __( 'Rule #%d redirects the same path and wins.', 'trafficflow-redirects' ), $winner ) );
 			continue;
 		}
 
 		$trace = trafficflow_redirects_follow( $source, $compiled );
 		$ids   = implode( ' → ', array_map( static fn( array $hop ): string => '#' . $hop['id'], $trace['hops'] ) );
 		if ( $trace['loop'] ) {
-			$add( $id, $rule, 'loop', sprintf( 'Visitors go round in circles: %s.', $ids ) );
+			$add( $id, $rule, 'loop', sprintf( /* translators: %s: rule IDs, such as #4 → #9. */ __( 'Visitors go round in circles: %s.', 'trafficflow-redirects' ), $ids ) );
 		} elseif ( count( $trace['hops'] ) > 1 ) {
 			$last = end( $trace['hops'] );
 			$add(
@@ -214,10 +214,11 @@ function trafficflow_redirects_audit( array $rules ): array {
 				$rule,
 				'chain',
 				sprintf(
-					'%d redirects in a row (%s). Point this rule at %s.',
+					/* translators: 1: number of redirects, 2: rule IDs, such as #4 → #9, 3: path at the end, or advice for a 410 at the end. */
+					__( '%1$d redirects in a row (%2$s). Point this rule at %3$s.', 'trafficflow-redirects' ),
 					count( $trace['hops'] ),
 					$ids,
-					410 === $last['status'] ? 'a target, or make it 410 Gone' : $last['target']
+					410 === $last['status'] ? __( 'a target, or make it 410 Gone', 'trafficflow-redirects' ) : $last['target']
 				)
 			);
 		}

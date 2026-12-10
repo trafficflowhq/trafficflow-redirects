@@ -212,12 +212,13 @@ class TrafficFlow_Redirects_CLI {
 		$file    = (string) $args[0];
 		$content = '-' === $file ? stream_get_contents( STDIN ) : ( is_readable( $file ) ? file_get_contents( $file ) : false ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file named on the command line.
 		if ( false === $content ) {
-			WP_CLI::error( sprintf( 'Cannot read %s.', $file ) );
+			/* translators: %s: file name. */
+			WP_CLI::error( sprintf( __( 'Cannot read %s.', 'trafficflow-redirects' ), $file ) );
 		}
 
 		$rows = trafficflow_redirects_parse_rows( (string) $content );
 		if ( null === $rows ) {
-			WP_CLI::error( 'Expected the JSON of an export, or CSV with a header row that names source.' );
+			WP_CLI::error( __( 'Expected the JSON of an export, or CSV with a header row that names source.', 'trafficflow-redirects' ) );
 		}
 
 		$data = trafficflow_redirects_data();
@@ -228,18 +229,21 @@ class TrafficFlow_Redirects_CLI {
 
 		$skipped = count( $plan['report'] ) - $plan['added'];
 		if ( ! WP_CLI\Utils\get_flag_value( $assoc_args, 'go', false ) ) {
-			WP_CLI::log( sprintf( 'Dry run, nothing saved: %d to add, %d to skip. Run again with --go to add them.', $plan['added'], $skipped ) );
+			/* translators: 1: rules to add, 2: rows to skip. */
+			WP_CLI::log( sprintf( __( 'Dry run, nothing saved: %1$d to add, %2$d to skip. Run again with --go to add them.', 'trafficflow-redirects' ), $plan['added'], $skipped ) );
 			return;
 		}
 		if ( ! $plan['added'] ) {
-			WP_CLI::warning( sprintf( 'Nothing to add, %d skipped.', $skipped ) );
+			/* translators: %d: rows skipped. */
+			WP_CLI::warning( sprintf( __( 'Nothing to add, %d skipped.', 'trafficflow-redirects' ), $skipped ) );
 			return;
 		}
 
 		$data['rules']   = $plan['rules'];
 		$data['next_id'] = $plan['next_id'];
 		trafficflow_redirects_save( $data );
-		WP_CLI::success( sprintf( 'Added %d rules, skipped %d.', $plan['added'], $skipped ) );
+		/* translators: 1: rules added, 2: rows skipped. */
+		WP_CLI::success( sprintf( __( 'Added %1$d rules, skipped %2$d.', 'trafficflow-redirects' ), $plan['added'], $skipped ) );
 	}
 
 	/**
@@ -288,12 +292,14 @@ class TrafficFlow_Redirects_CLI {
 		}
 
 		if ( ! $problems ) {
-			WP_CLI::success( sprintf( 'No problems in %d rules.', count( $rules ) ) );
+			/* translators: %d: number of rules. */
+			WP_CLI::success( sprintf( __( 'No problems in %d rules.', 'trafficflow-redirects' ), count( $rules ) ) );
 			return;
 		}
 
 		self::show( $assoc_args['format'] ?? 'table', $problems, [ 'id', 'source', 'problem', 'detail' ] );
-		WP_CLI::warning( sprintf( '%d problems in %d rules.', count( $problems ), count( $rules ) ) );
+		/* translators: 1: problems found, 2: number of rules. */
+		WP_CLI::warning( sprintf( __( '%1$d problems in %2$d rules.', 'trafficflow-redirects' ), count( $problems ), count( $rules ) ) );
 		WP_CLI::halt( 1 );
 	}
 }

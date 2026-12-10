@@ -89,9 +89,9 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	protected function get_views() {
 		$current = (string) ( $this->args['view'] ?? 'all' );
 		$labels  = [
-			'all'      => 'All',
-			'active'   => 'Active',
-			'disabled' => 'Disabled',
+			'all'      => _x( 'All', 'redirects', 'trafficflow-redirects' ),
+			'active'   => __( 'Active', 'trafficflow-redirects' ),
+			'disabled' => __( 'Disabled', 'trafficflow-redirects' ),
 		];
 
 		$links = [];
@@ -125,31 +125,32 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 		$type   = (string) ( $this->args['type'] ?? '' );
 
 		echo '<div class="alignleft actions">';
-		echo '<label for="trafficflow-redirects-filter-status" class="screen-reader-text">Filter by status</label>';
-		echo '<select name="status" id="trafficflow-redirects-filter-status"><option value="">All statuses</option>';
+		echo '<label for="trafficflow-redirects-filter-status" class="screen-reader-text">' . esc_html__( 'Filter by status', 'trafficflow-redirects' ) . '</label>';
+		echo '<select name="status" id="trafficflow-redirects-filter-status"><option value="">' . esc_html__( 'All statuses', 'trafficflow-redirects' ) . '</option>';
 		foreach ( trafficflow_redirects_status_labels() as $code => $label ) {
 			printf( '<option value="%1$d"%2$s>%1$d %3$s (%4$d)</option>', (int) $code, selected( $status, (string) $code, false ), esc_html( $label ), (int) $this->counts['status'][ $code ] );
 		}
 		echo '</select>';
-		echo '<label for="trafficflow-redirects-filter-type" class="screen-reader-text">Filter by type</label>';
-		echo '<select name="type" id="trafficflow-redirects-filter-type"><option value="">All types</option>';
+		echo '<label for="trafficflow-redirects-filter-type" class="screen-reader-text">' . esc_html__( 'Filter by type', 'trafficflow-redirects' ) . '</label>';
+		echo '<select name="type" id="trafficflow-redirects-filter-type"><option value="">' . esc_html__( 'All types', 'trafficflow-redirects' ) . '</option>';
 		foreach ( [
-			'path'  => 'Path',
-			'regex' => 'Regex',
+			'path'  => __( 'Path', 'trafficflow-redirects' ),
+			'regex' => __( 'Regex', 'trafficflow-redirects' ),
 		] as $key => $label ) {
 			printf( '<option value="%s"%s>%s (%d)</option>', esc_attr( $key ), selected( $type, $key, false ), esc_html( $label ), (int) $this->counts['type'][ $key ] );
 		}
 		echo '</select>';
-		submit_button( 'Filter', '', 'filter_action', false, [ 'id' => 'trafficflow-redirects-filter-submit' ] );
+		submit_button( __( 'Filter', 'trafficflow-redirects' ), '', 'filter_action', false, [ 'id' => 'trafficflow-redirects-filter-submit' ] );
 		if ( $this->filtered() ) {
-			printf( ' <a class="trafficflow-redirects-clear" href="%s">Clear filters</a>', esc_url( $this->clear_url() ) );
+			printf( ' <a class="trafficflow-redirects-clear" href="%s">%s</a>', esc_url( $this->clear_url() ), esc_html__( 'Clear filters', 'trafficflow-redirects' ) );
 		}
 		echo '</div>';
 
 		if ( $this->filtered() ) {
 			printf(
 				'<p class="trafficflow-redirects-shown">%s</p>',
-				esc_html( sprintf( '%1$d of %2$d redirects', count( $this->rules ), (int) $this->counts['view']['all'] ) )
+				/* translators: 1: redirects shown, 2: all redirects. */
+				esc_html( sprintf( __( '%1$d of %2$d redirects', 'trafficflow-redirects' ), count( $this->rules ), (int) $this->counts['view']['all'] ) )
 			);
 		}
 	}
@@ -162,12 +163,12 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	public function get_columns() {
 		return [
 			'cb'        => '<input type="checkbox">',
-			'source'    => 'Source',
-			'target'    => 'Target',
-			'status'    => 'Status',
-			'type'      => 'Type',
-			'last_used' => 'Last used',
-			'active'    => 'Active',
+			'source'    => __( 'Source', 'trafficflow-redirects' ),
+			'target'    => __( 'Target', 'trafficflow-redirects' ),
+			'status'    => __( 'Status', 'trafficflow-redirects' ),
+			'type'      => __( 'Type', 'trafficflow-redirects' ),
+			'last_used' => __( 'Last used', 'trafficflow-redirects' ),
+			'active'    => __( 'Active', 'trafficflow-redirects' ),
 		];
 	}
 
@@ -178,9 +179,9 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 */
 	protected function get_bulk_actions() {
 		return [
-			'enable'  => 'Enable',
-			'disable' => 'Disable',
-			'delete'  => 'Delete',
+			'enable'  => __( 'Enable', 'trafficflow-redirects' ),
+			'disable' => __( 'Disable', 'trafficflow-redirects' ),
+			'delete'  => __( 'Delete', 'trafficflow-redirects' ),
 		];
 	}
 
@@ -196,15 +197,17 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	protected function bulk_actions( $which = '' ) {
 		$which = 'bottom' === $which ? 'bottom' : 'top';
 		printf(
-			'<label for="bulk-action-selector-%1$s" class="screen-reader-text">Select bulk action</label><select name="%2$s" id="bulk-action-selector-%1$s"><option value="-1">Bulk actions</option>',
+			'<label for="bulk-action-selector-%1$s" class="screen-reader-text">%3$s</label><select name="%2$s" id="bulk-action-selector-%1$s"><option value="-1">%4$s</option>',
 			esc_attr( $which ),
-			'top' === $which ? 'action' : 'action2'
+			'top' === $which ? 'action' : 'action2',
+			esc_html__( 'Select bulk action', 'trafficflow-redirects' ),
+			esc_html__( 'Bulk actions', 'trafficflow-redirects' )
 		);
 		foreach ( $this->get_bulk_actions() as $key => $label ) {
 			printf( '<option value="%s">%s</option>', esc_attr( $key ), esc_html( $label ) );
 		}
 		echo '</select>';
-		printf( '<button type="submit" name="bulk_apply" value="%s" class="button action">Apply</button>', esc_attr( $which ) );
+		printf( '<button type="submit" name="bulk_apply" value="%s" class="button action">%s</button>', esc_attr( $which ), esc_html__( 'Apply', 'trafficflow-redirects' ) );
 	}
 
 	/**
@@ -215,7 +218,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	protected function get_sortable_columns() {
 		$columns = [];
 		foreach ( array_intersect_key( $this->get_columns(), trafficflow_redirects_sort_keys() ) as $key => $label ) {
-			$columns[ $key ] = [ $key, false, $label, sprintf( 'Table ordered by %s.', strtolower( $label ) ) ];
+			$columns[ $key ] = [ $key, false, $label, /* translators: %s: column name. */ sprintf( __( 'Table ordered by %s.', 'trafficflow-redirects' ), $label ) ];
 		}
 		return $columns;
 	}
@@ -256,10 +259,10 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 */
 	public function no_items() {
 		if ( ! $this->filtered() ) {
-			echo esc_html( 'No redirects yet.' );
+			echo esc_html__( 'No redirects yet.', 'trafficflow-redirects' );
 			return;
 		}
-		printf( '%s <a href="%s">Clear filters</a>', esc_html( 'No redirects match.' ), esc_url( $this->clear_url() ) );
+		printf( '%s <a href="%s">%s</a>', esc_html__( 'No redirects match.', 'trafficflow-redirects' ), esc_url( $this->clear_url() ), esc_html__( 'Clear filters', 'trafficflow-redirects' ) );
 	}
 
 	/**
@@ -296,7 +299,8 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 		return sprintf(
 			'<input id="cb-select-%1$d" type="checkbox" name="id[]" value="%1$d"><label for="cb-select-%1$d"><span class="screen-reader-text">%2$s</span></label>',
 			$id,
-			esc_html( sprintf( 'Select %s', (string) $item['source'] ) )
+			/* translators: %s: source path. */
+			esc_html( sprintf( __( 'Select %s', 'trafficflow-redirects' ), (string) $item['source'] ) )
 		);
 	}
 
@@ -307,7 +311,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 * @return string
 	 */
 	protected function column_source( $item ) {
-		$hint = (int) $item['id'] === $this->current ? '<span class="screen-reader-text"> (highlighted)</span>' : '';
+		$hint = (int) $item['id'] === $this->current ? '<span class="screen-reader-text"> ' . esc_html__( '(highlighted)', 'trafficflow-redirects' ) . '</span>' : '';
 		return $this->path( (string) $item['source'] ) . $hint;
 	}
 
@@ -339,21 +343,32 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 		return $this->row_actions(
 			[
 				'edit'   => sprintf(
-					'<a href="%s" aria-label="%s">Edit</a>',
+					'<a href="%s" aria-label="%s">%s</a>',
 					esc_url( trafficflow_redirects_list_url( [ 'edit' => $id ] ) ),
-					esc_attr( sprintf( 'Edit redirect %s', $source ) )
+					/* translators: %s: source path. */
+					esc_attr( sprintf( __( 'Edit redirect %s', 'trafficflow-redirects' ), $source ) ),
+					esc_html__( 'Edit', 'trafficflow-redirects' )
 				),
 				'toggle' => sprintf(
 					'<button type="submit" form="trafficflow-redirects-toggle" name="id" value="%d" class="button-link" aria-label="%s">%s</button>',
 					$id,
-					esc_attr( sprintf( '%s redirect %s', $this->active( $item ) ? 'Disable' : 'Enable', $source ) ),
-					esc_html( $this->active( $item ) ? 'Disable' : 'Enable' )
+					esc_attr(
+						sprintf(
+							/* translators: %s: source path. */
+							$this->active( $item ) ? __( 'Disable redirect %s', 'trafficflow-redirects' ) : __( 'Enable redirect %s', 'trafficflow-redirects' ),
+							$source
+						)
+					),
+					esc_html( $this->active( $item ) ? __( 'Disable', 'trafficflow-redirects' ) : __( 'Enable', 'trafficflow-redirects' ) )
 				),
 				'delete' => sprintf(
-					'<a href="%s" class="submitdelete" aria-label="%s" onclick="return confirm( this.dataset.confirm );" data-confirm="%s">Delete</a>',
+					'<a href="%s" class="submitdelete" aria-label="%s" onclick="return confirm( this.dataset.confirm );" data-confirm="%s">%s</a>',
 					esc_url( $delete ),
-					esc_attr( sprintf( 'Delete redirect %s', $source ) ),
-					esc_attr( sprintf( 'Delete the redirect %s?', $source ) )
+					/* translators: %s: source path. */
+					esc_attr( sprintf( __( 'Delete redirect %s', 'trafficflow-redirects' ), $source ) ),
+					/* translators: %s: source path. */
+					esc_attr( sprintf( __( 'Delete the redirect %s?', 'trafficflow-redirects' ), $source ) ),
+					esc_html__( 'Delete', 'trafficflow-redirects' )
 				),
 			]
 		);
@@ -381,8 +396,9 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 			'<button type="submit" form="trafficflow-redirects-toggle" name="id" value="%1$d" class="trafficflow-redirects-switch" aria-pressed="%2$s" aria-label="%3$s"><span class="trafficflow-redirects-switch-track" aria-hidden="true"></span><span class="trafficflow-redirects-switch-text" aria-hidden="true">%4$s</span></button>',
 			(int) $item['id'],
 			$active ? 'true' : 'false',
-			esc_attr( sprintf( 'Active: %s', (string) $item['source'] ) ),
-			esc_html( $active ? 'On' : 'Off' )
+			/* translators: %s: source path. */
+			esc_attr( sprintf( __( 'Active: %s', 'trafficflow-redirects' ), (string) $item['source'] ) ),
+			esc_html( $active ? __( 'On', 'trafficflow-redirects' ) : __( 'Off', 'trafficflow-redirects' ) )
 		);
 	}
 
@@ -398,13 +414,13 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 
 		switch ( $column_name ) {
 			case 'target':
-				return 410 === $status ? '<span aria-hidden="true">—</span><span class="screen-reader-text">No target</span>' : $this->path( (string) $item['target'] );
+				return 410 === $status ? '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__( 'No target', 'trafficflow-redirects' ) . '</span>' : $this->path( (string) $item['target'] );
 			case 'status':
 				return sprintf( '<abbr title="%s">%d</abbr>', esc_attr( trafficflow_redirects_status_labels()[ $status ] ?? '' ), $status );
 			case 'type':
 				return empty( $item['regex'] )
-					? '<span class="trafficflow-redirects-type">Path</span>'
-					: '<span class="trafficflow-redirects-type is-regex">Regex</span>';
+					? '<span class="trafficflow-redirects-type">' . esc_html__( 'Path', 'trafficflow-redirects' ) . '</span>'
+					: '<span class="trafficflow-redirects-type is-regex">' . esc_html__( 'Regex', 'trafficflow-redirects' ) . '</span>';
 			case 'last_used':
 				$day = (string) ( $item['last_used'] ?? '' );
 				$age = trafficflow_redirects_age_label( $day, wp_date( 'Y-m-d' ) );
