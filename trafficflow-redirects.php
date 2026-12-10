@@ -35,6 +35,11 @@ const TRAFFICFLOW_REDIRECTS_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/rules.php';
 require_once __DIR__ . '/includes/admin.php';
+require_once __DIR__ . '/includes/transfer.php';
+
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once __DIR__ . '/includes/class-trafficflow-redirects-cli.php';
+}
 
 /* ============================================================
  * Data access
