@@ -85,6 +85,40 @@ composer install
 composer lint:php && composer phpstan && composer test:php
 ```
 
+### Tests
+
+Three layers, all run by the workflow `Test` on every PR. What each covers, and what is still missing: [tests/README.md](tests/README.md).
+
+- **Unit** (Pest, `tests/Unit/`): rules, cleaning, checks, list, CLI helpers, without WordPress.
+- **PHP integration** (Pest, `tests/Integration/`): real requests to a wp-env site with WooCommerce and Polylang on two hosts: redirects, the admin page with logins and nonces, WP-CLI.
+- **JS E2E** (Playwright with `@wordpress/e2e-test-utils-playwright`, `tests/e2e/`): the admin page in Chromium, keyboard and axe (WCAG 2.2 AA).
+
+The integration and E2E tests need Docker and the wp-env site:
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm wp-env start
+```
+
+```bash
+pnpm wp-env run cli wp eval-file wp-content/mu-plugins/trafficflow-redirects/tests/wp-env/seed.php
+```
+
+```bash
+composer test:integration
+```
+
+```bash
+pnpm exec playwright install chromium
+```
+
+```bash
+pnpm test:e2e
+```
+
 The code came from the kingnature repo as «kingnature Redirects» 1.0.0, in the folder `kingnature-redirects`. Its lint findings from that day are frozen, so only new code must pass every rule: per rule in `phpcs.xml.dist` and in `phpstan-baseline.neon`. When you fix a finding, remove it from the frozen list.
 
 After a string change, update the `.po` files in `languages/` and compile both:

@@ -34,6 +34,7 @@
 		"lint:php": "phpcs",
 		"phpcbf": "phpcbf",
 		"phpstan": "phpstan analyse --memory-limit=1G",
-		"test:php": "pest"
+		"test:php": "pest --testsuite=Unit",
+		"test:integration": "pest --testsuite=Integration"
 	}
 }

@@ -1,0 +1,21 @@
+name: Lint
+
+# Job names follow «area + what (tool)», as in Lenn & Lucy.
+
+on:
+  pull_request:
+  push:
+    branches: [trunk]
+  workflow_dispatch:
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Code checks (PHPCS, PHPStan, ESLint)
+    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@v2.0.0

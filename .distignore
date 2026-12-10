@@ -14,3 +14,11 @@
 /phpstan-baseline.neon
 /phpunit.xml.dist
 /README.md
+/.nvmrc
+/node_modules
+/package.json
+/pnpm-lock.yaml
+/.wp-env.json
+/.wp-env.override.json
+/eslint.config.mjs
+/playwright.config.mjs

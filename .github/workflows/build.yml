@@ -1,23 +1,24 @@
-name: CI
+name: Build
+
+# Builds the release zip without publishing it, so every PR shows the zip still builds. Download it from the run to
+# install a branch on a test site.
 
 on:
   pull_request:
   push:
     branches: [trunk]
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
 
 permissions:
   contents: read
 
 jobs:
-  lint:
-    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@v2.0.0
-  test:
-    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/test.yml@v2.0.0
-  build:
+  zip:
+    name: Plugin zip (Dev Toolbox)
     uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@v2.0.0
     permissions:
       contents: write
