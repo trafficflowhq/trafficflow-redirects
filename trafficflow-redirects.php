@@ -23,6 +23,8 @@ const TRAFFICFLOW_REDIRECTS_PER_PAGE = 50;
  */
 const TRAFFICFLOW_REDIRECTS_LEGACY_OPTION = 'kn_redirects';
 
+require_once __DIR__ . '/includes/rules.php';
+
 /* ============================================================
  * Data access
  * ============================================================ */
@@ -72,36 +74,17 @@ function trafficflow_redirects_save( $data ) {
 }
 
 /**
- * Compile the editable rules into fast lookup structures.
+ * The switched-on rules as lookup structures, built once per request.
  *
  * @param bool $reset Force rebuild.
- * @return array{exact:array,regex:array}
+ * @return array{exact: array<string, array{0: string, 1: int, 2: int}>, regex: list<array{0: string, 1: string, 2: int, 3: int}>}
  */
 function trafficflow_redirects_compiled( $reset = false ) {
 	static $c = null;
 	if ( null !== $c && ! $reset ) {
 		return $c;
 	}
-	$exact = array();
-	$regex = array();
-	foreach ( trafficflow_redirects_data()['rules'] as $r ) {
-		if ( isset( $r['enabled'] ) && ! $r['enabled'] ) {
-			continue;
-		}
-		if ( ! empty( $r['regex'] ) ) {
-			$regex[] = array( $r['source'], $r['target'], (int) $r['status'] );
-			continue;
-		}
-		$src = rtrim( $r['source'], '/' );
-		if ( '' === $src ) {
-			$src = '/';
-		}
-		$exact[ $src ] = array( $r['target'], (int) $r['status'] );
-	}
-	$c = array(
-		'exact' => $exact,
-		'regex' => $regex,
-	);
+	$c = trafficflow_redirects_compile( trafficflow_redirects_data()['rules'] );
 	return $c;
 }
 
@@ -124,23 +107,9 @@ function trafficflow_redirects_handle() {
 	if ( ! is_string( $path ) || '' === $path ) {
 		return;
 	}
-	$key = rtrim( $path, '/' );
-	if ( '' === $key ) {
-		return; // Never redirect the homepage.
-	}
-
-	$compiled = trafficflow_redirects_compiled();
-
-	if ( isset( $compiled['exact'][ $key ] ) ) {
-		list( $target, $status ) = $compiled['exact'][ $key ];
-		trafficflow_redirects_do( $target, $status );
-	}
-
-	foreach ( $compiled['regex'] as $rule ) {
-		list( $pattern, $target, $status ) = $rule;
-		if ( preg_match( $pattern, $path ) ) {
-			trafficflow_redirects_do( preg_replace( $pattern, $target, $path ), $status );
-		}
+	$hit = trafficflow_redirects_match( $path, trafficflow_redirects_compiled() );
+	if ( null !== $hit ) {
+		trafficflow_redirects_do( $hit['target'], $hit['status'] );
 	}
 }
 
@@ -330,7 +299,7 @@ function trafficflow_redirects_admin_page() {
 	}
 
 	$form   = trafficflow_redirects_form_state();
-	$error  = is_array( $form ) ? (string) $form['error'] : '';
+	$errors = is_array( $form ) ? (array) $form['errors'] : array();
 	$notice = isset( $_GET[ TRAFFICFLOW_REDIRECTS_NOTICE_ARG ] ) ? trafficflow_redirects_notice_text( sanitize_key( wp_unslash( $_GET[ TRAFFICFLOW_REDIRECTS_NOTICE_ARG ] ) ) ) : '';
 	$data   = trafficflow_redirects_data();
 	$rules  = $data['rules'];
@@ -363,8 +332,12 @@ function trafficflow_redirects_admin_page() {
 	if ( $notice ) {
 		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $notice ) . '</p></div>';
 	}
-	if ( $error ) {
-		echo '<div class="notice notice-error"><p>' . esc_html( $error ) . '</p></div>';
+	if ( $errors ) {
+		echo '<div class="notice notice-error" role="alert"><p><strong>Nothing was saved.</strong></p>';
+		foreach ( $errors as $message ) {
+			echo '<p>' . esc_html( $message ) . '</p>';
+		}
+		echo '</div>';
 	}
 
 	// Add / edit form.
@@ -478,16 +451,18 @@ function trafficflow_redirects_handle_actions() {
 			'regex'   => ! empty( $_POST['regex'] ),
 			'enabled' => ! empty( $_POST['enabled'] ),
 		);
-		if ( '' === $source ) {
+		$id     = isset( $data['rules'][ $id ] ) ? $id : 0;
+		$errors = trafficflow_redirects_errors( $rule, $data['rules'], $id );
+		if ( $errors ) {
 			return array(
 				'notice' => '',
 				'form'   => $rule + array(
-					'id'    => $id,
-					'error' => 'Source is required.',
+					'id'     => $id,
+					'errors' => $errors,
 				),
 			);
 		}
-		if ( $id && isset( $data['rules'][ $id ] ) ) {
+		if ( $id ) {
 			$rule['id']           = $id;
 			$data['rules'][ $id ] = $rule;
 			$code                 = 'updated';
