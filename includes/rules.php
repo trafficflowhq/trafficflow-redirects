@@ -525,3 +525,50 @@ function trafficflow_redirects_list_rules( array $rules, array $args ): array {
 
 	return $list;
 }
+
+/**
+ * The rule IDs of a bulk request: whole numbers of stored rules, each once, in the order sent.
+ *
+ * @param mixed                            $raw   The id[] values of the request.
+ * @param array<int, array<string, mixed>> $rules Stored rules, keyed by ID.
+ * @return list<int>
+ */
+function trafficflow_redirects_bulk_ids( $raw, array $rules ): array {
+	if ( ! is_array( $raw ) ) {
+		return [];
+	}
+
+	$ids = [];
+	foreach ( $raw as $value ) {
+		if ( ! is_scalar( $value ) || ! preg_match( '/^[1-9]\d*\z/', (string) $value ) ) {
+			continue;
+		}
+		$id = (int) $value;
+		if ( isset( $rules[ $id ] ) ) {
+			$ids[ $id ] = $id;
+		}
+	}
+	return array_values( $ids );
+}
+
+/**
+ * Switch on, switch off or delete the given rules.
+ *
+ * @param array<int, array<string, mixed>> $rules  Stored rules, keyed by ID.
+ * @param int[]                            $ids    IDs from trafficflow_redirects_bulk_ids().
+ * @param string                           $action enable, disable or delete.
+ * @return array<int, array<string, mixed>> The rules after the change; unchanged for another action.
+ */
+function trafficflow_redirects_bulk_apply( array $rules, array $ids, string $action ): array {
+	foreach ( $ids as $id ) {
+		if ( ! isset( $rules[ $id ] ) ) {
+			continue;
+		}
+		if ( 'delete' === $action ) {
+			unset( $rules[ $id ] );
+		} elseif ( 'enable' === $action || 'disable' === $action ) {
+			$rules[ $id ]['enabled'] = 'enable' === $action;
+		}
+	}
+	return $rules;
+}
