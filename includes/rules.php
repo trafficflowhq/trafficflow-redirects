@@ -1,0 +1,277 @@
+<?php
+/**
+ * Rules without WordPress state: matching a path, following a chain, and the checks before a rule is saved.
+ *
+ * The front end, the admin form and (later) the URL test and the CLI all use these functions, so they always agree.
+ *
+ * @package TrafficFlowRedirects
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Status codes a rule may use.
+ */
+const TRAFFICFLOW_REDIRECTS_STATUSES = [ 301, 302, 307, 410 ];
+
+/**
+ * Most redirects followed in a row before the chain counts as a loop.
+ */
+const TRAFFICFLOW_REDIRECTS_MAX_HOPS = 10;
+
+/**
+ * The lookup key of a path: without trailing slashes, "/" for the homepage.
+ *
+ * @param string $path Request path or rule source.
+ * @return string
+ */
+function trafficflow_redirects_path_key( string $path ): string {
+	$key = rtrim( $path, '/' );
+	return '' === $key ? '/' : $key;
+}
+
+/**
+ * Whether a string is a PCRE pattern PHP accepts.
+ *
+ * @param string $pattern Pattern with delimiters, such as #^/old/(.*)$#.
+ * @return bool
+ */
+function trafficflow_redirects_is_pattern( string $pattern ): bool {
+	if ( '' === $pattern ) {
+		return false;
+	}
+
+	// A broken pattern makes preg_match() warn; the warning is the answer here, so it is caught instead of logged.
+	set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+		static function () {
+			return true;
+		}
+	);
+	$valid = false !== preg_match( $pattern, '' );
+	restore_error_handler();
+
+	return $valid;
+}
+
+/**
+ * The path of a target on this site, or null for an external target.
+ *
+ * @param string $target Rule target.
+ * @return string|null
+ */
+function trafficflow_redirects_target_path( string $target ): ?string {
+	if ( '' === $target || '/' !== $target[0] || 0 === strpos( $target, '//' ) ) {
+		return null;
+	}
+
+	$path = wp_parse_url( $target, PHP_URL_PATH );
+	return is_string( $path ) && '' !== $path ? $path : null;
+}
+
+/**
+ * Compile rules into lookup structures: exact paths by key, patterns in their stored order.
+ *
+ * A later rule with the same path wins, as before. A broken pattern is left out, so it never runs on a request.
+ *
+ * @param array<int, array<string, mixed>> $rules        Stored rules, keyed by ID.
+ * @param bool                             $enabled_only Leave out switched-off rules.
+ * @return array{exact: array<string, array{0: string, 1: int, 2: int}>, regex: list<array{0: string, 1: string, 2: int, 3: int}>}
+ */
+function trafficflow_redirects_compile( array $rules, bool $enabled_only = true ): array {
+	$exact = [];
+	$regex = [];
+	foreach ( $rules as $id => $rule ) {
+		if ( $enabled_only && isset( $rule['enabled'] ) && ! $rule['enabled'] ) {
+			continue;
+		}
+		$entry = [ (string) $rule['target'], (int) $rule['status'], (int) ( $rule['id'] ?? $id ) ];
+		if ( ! empty( $rule['regex'] ) ) {
+			if ( trafficflow_redirects_is_pattern( (string) $rule['source'] ) ) {
+				$regex[] = array_merge( [ (string) $rule['source'] ], $entry );
+			}
+			continue;
+		}
+		$exact[ trafficflow_redirects_path_key( (string) $rule['source'] ) ] = $entry;
+	}
+
+	return [
+		'exact' => $exact,
+		'regex' => $regex,
+	];
+}
+
+/**
+ * The rule that catches a path: exact paths first, then patterns in order. The homepage is never redirected.
+ *
+ * @param string                                                 $path     Request path, without query string.
+ * @param array{exact: array<string, array>, regex: list<array>} $compiled Rules from trafficflow_redirects_compile().
+ * @return array{id: int, target: string, status: int}|null The rule's ID, its target with $1 … filled in, and its status.
+ */
+function trafficflow_redirects_match( string $path, array $compiled ): ?array {
+	$key = trafficflow_redirects_path_key( $path );
+	if ( '/' === $key ) {
+		return null;
+	}
+
+	if ( isset( $compiled['exact'][ $key ] ) ) {
+		list( $target, $status, $id ) = $compiled['exact'][ $key ];
+		return [
+			'id'     => $id,
+			'target' => $target,
+			'status' => $status,
+		];
+	}
+
+	foreach ( $compiled['regex'] as $rule ) {
+		list( $pattern, $target, $status, $id ) = $rule;
+		if ( 1 === preg_match( $pattern, $path ) ) {
+			return [
+				'id'     => $id,
+				'target' => (string) preg_replace( $pattern, $target, $path ),
+				'status' => $status,
+			];
+		}
+	}
+
+	return null;
+}
+
+/**
+ * The redirects a visitor goes through from a path, until no rule catches the path, the target is external, the rule
+ * is a 410, or a path comes back.
+ *
+ * @param string                                                 $path     Path to start from.
+ * @param array{exact: array<string, array>, regex: list<array>} $compiled Rules from trafficflow_redirects_compile().
+ * @return array{hops: list<array{id: int, target: string, status: int}>, loop: bool}
+ */
+function trafficflow_redirects_follow( string $path, array $compiled ): array {
+	$hops = [];
+	$seen = [ trafficflow_redirects_path_key( $path ) => true ];
+
+	for ( $step = 0; $step < TRAFFICFLOW_REDIRECTS_MAX_HOPS; $step++ ) {
+		$hit = trafficflow_redirects_match( $path, $compiled );
+		if ( null === $hit ) {
+			return [
+				'hops' => $hops,
+				'loop' => false,
+			];
+		}
+		$hops[] = $hit;
+		$next   = 410 === $hit['status'] ? null : trafficflow_redirects_target_path( $hit['target'] );
+		if ( null === $next ) {
+			return [
+				'hops' => $hops,
+				'loop' => false,
+			];
+		}
+		$key = trafficflow_redirects_path_key( $next );
+		if ( isset( $seen[ $key ] ) ) {
+			return [
+				'hops' => $hops,
+				'loop' => true,
+			];
+		}
+		$seen[ $key ] = true;
+		$path         = $next;
+	}//end for
+
+	return [
+		'hops' => $hops,
+		'loop' => true,
+	];
+}
+
+/**
+ * Why a rule cannot work. Nothing is saved while this list is not empty.
+ *
+ * @param array<string, mixed>             $rule  The rule to save: source, target, status, regex, enabled.
+ * @param array<int, array<string, mixed>> $rules The stored rules, keyed by ID.
+ * @param int                              $id    ID of the rule being edited; 0 for a new rule.
+ * @return string[] Messages for the form.
+ */
+function trafficflow_redirects_errors( array $rule, array $rules, int $id = 0 ): array {
+	$source = (string) $rule['source'];
+	$target = (string) $rule['target'];
+	$status = (int) $rule['status'];
+	$regex  = ! empty( $rule['regex'] );
+	$errors = [];
+
+	if ( '' === $source ) {
+		$errors[] = 'Enter a source path.';
+	}
+	if ( ! in_array( $status, TRAFFICFLOW_REDIRECTS_STATUSES, true ) ) {
+		$errors[] = 'Choose a status: 301, 302, 307 or 410.';
+	} elseif ( 410 !== $status && '' === $target ) {
+		$errors[] = 'Enter a target, or choose 410 Gone.';
+	}
+	if ( '' === $source ) {
+		return $errors;
+	}
+
+	if ( $regex && ! trafficflow_redirects_is_pattern( $source ) ) {
+		$errors[] = 'This pattern is not valid. Wrap it in # and check the brackets, for example #^/old/(.*)$#.';
+		return $errors;
+	}
+	if ( ! $regex && '#' === $source[0] ) {
+		$errors[] = 'This looks like a pattern. Tick Regex, or enter a plain path.';
+		return $errors;
+	}
+	if ( ! $regex && '/' === trafficflow_redirects_path_key( $source ) ) {
+		$errors[] = 'The homepage cannot be redirected.';
+		return $errors;
+	}
+
+	$others = $rules;
+	unset( $others[ $id ] );
+	foreach ( $others as $other_id => $other ) {
+		if ( ! empty( $other['regex'] ) !== $regex ) {
+			continue;
+		}
+		$same = $regex
+			? (string) $other['source'] === $source
+			: trafficflow_redirects_path_key( (string) $other['source'] ) === trafficflow_redirects_path_key( $source );
+		if ( $same ) {
+			$errors[] = sprintf( 'Rule #%d already redirects this path.', (int) $other_id );
+			return $errors;
+		}
+	}
+
+	$target_path = 410 === $status ? null : trafficflow_redirects_target_path( $target );
+	if ( null === $target_path ) {
+		return $errors;
+	}
+
+	if ( $regex ) {
+		// A target that the pattern catches again sends the visitor round in circles. $1 … stand for any text.
+		if ( 1 === preg_match( $source, (string) preg_replace( '/\$\{?\d+\}?/', 'x', $target_path ) ) ) {
+			$errors[] = 'The target matches this pattern again, so visitors would loop.';
+		}
+		return $errors;
+	}
+
+	$source_key = trafficflow_redirects_path_key( $source );
+	if ( trafficflow_redirects_path_key( $target_path ) === $source_key ) {
+		$errors[] = 'Source and target are the same.';
+		return $errors;
+	}
+
+	$candidate = array_merge( $rule, [ 'enabled' => true ] );
+	$all       = $others + [ $id => $candidate ];
+	$path      = trafficflow_redirects_follow( $target_path, trafficflow_redirects_compile( $all, false ) );
+	if ( ! $path['loop'] ) {
+		return $errors;
+	}
+
+	foreach ( $path['hops'] as $hop ) {
+		$hop_path = trafficflow_redirects_target_path( $hop['target'] );
+		if ( null !== $hop_path && trafficflow_redirects_path_key( $hop_path ) === $source_key ) {
+			$errors[] = sprintf( 'Loop: rule #%d sends visitors back to this path.', $hop['id'] );
+			return $errors;
+		}
+	}
+
+	$ids      = array_unique( array_map( 'intval', array_column( $path['hops'], 'id' ) ) );
+	$errors[] = sprintf( 'The target ends in a redirect loop between rules #%s. Fix those rules first.', implode( ', #', $ids ) );
+
+	return $errors;
+}
