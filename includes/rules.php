@@ -419,20 +419,23 @@ function trafficflow_redirects_fingerprint( array $rule ): string {
  */
 function trafficflow_redirects_sort_keys(): array {
 	return [
-		'source' => static function ( array $rule ): string {
+		'source'    => static function ( array $rule ): string {
 			return strtolower( (string) $rule['source'] );
 		},
-		'target' => static function ( array $rule ): string {
+		'target'    => static function ( array $rule ): string {
 			return strtolower( (string) $rule['target'] );
 		},
-		'status' => static function ( array $rule ): int {
+		'status'    => static function ( array $rule ): int {
 			return (int) $rule['status'];
 		},
-		'type'   => static function ( array $rule ): int {
+		'type'      => static function ( array $rule ): int {
 			return empty( $rule['regex'] ) ? 0 : 1;
 		},
-		'active' => static function ( array $rule ): int {
+		'active'    => static function ( array $rule ): int {
 			return ! isset( $rule['enabled'] ) || $rule['enabled'] ? 0 : 1;
+		},
+		'last_used' => static function ( array $rule ): string {
+			return (string) ( $rule['last_used'] ?? '' );
 		},
 	];
 }
@@ -571,4 +574,92 @@ function trafficflow_redirects_bulk_apply( array $rules, array $ids, string $act
 		}
 	}
 	return $rules;
+}
+
+/**
+ * Note that a rule redirected a visitor today.
+ *
+ * @param mixed  $used  The stored option: since (first day counted) and rules (ID => last day used), as Y-m-d.
+ * @param int    $id    ID of the rule that matched.
+ * @param string $today Today in the site's time zone, as Y-m-d.
+ * @return array{since: string, rules: array<int, string>}|null The option to store, or null when today is noted already.
+ */
+function trafficflow_redirects_mark_used( $used, int $id, string $today ): ?array {
+	$used = trafficflow_redirects_used_shape( $used );
+	if ( ( $used['rules'][ $id ] ?? '' ) === $today ) {
+		return null;
+	}
+	if ( '' === $used['since'] ) {
+		$used['since'] = $today;
+	}
+	$used['rules'][ $id ] = $today;
+	return $used;
+}
+
+/**
+ * Drop the days of deleted rules.
+ *
+ * @param mixed $used The stored option.
+ * @param int[] $ids  IDs of the deleted rules.
+ * @return array{since: string, rules: array<int, string>}
+ */
+function trafficflow_redirects_forget_used( $used, array $ids ): array {
+	$used = trafficflow_redirects_used_shape( $used );
+	foreach ( $ids as $id ) {
+		unset( $used['rules'][ $id ] );
+	}
+	return $used;
+}
+
+/**
+ * The stored option in its expected shape, whatever was stored.
+ *
+ * @param mixed $used The stored option.
+ * @return array{since: string, rules: array<int, string>}
+ */
+function trafficflow_redirects_used_shape( $used ): array {
+	$used  = is_array( $used ) ? $used : [];
+	$rules = [];
+	foreach ( (array) ( $used['rules'] ?? [] ) as $id => $day ) {
+		if ( is_int( $id ) && is_string( $day ) ) {
+			$rules[ $id ] = $day;
+		}
+	}
+	return [
+		'since' => is_string( $used['since'] ?? null ) ? $used['since'] : '',
+		'rules' => $rules,
+	];
+}
+
+/**
+ * How long ago a day was, in words: Today, Yesterday, 5 days ago, 3 weeks ago, 4 months ago, 2 years ago or Never.
+ *
+ * @param string $day   The day, as Y-m-d; empty for never.
+ * @param string $today Today, as Y-m-d.
+ * @return string
+ */
+function trafficflow_redirects_age_label( string $day, string $today ): string {
+	$then = DateTimeImmutable::createFromFormat( '!Y-m-d', $day, new DateTimeZone( 'UTC' ) );
+	$now  = DateTimeImmutable::createFromFormat( '!Y-m-d', $today, new DateTimeZone( 'UTC' ) );
+	if ( false === $then || false === $now ) {
+		return 'Never';
+	}
+
+	$days = (int) floor( ( $now->getTimestamp() - $then->getTimestamp() ) / 86400 );
+	if ( $days <= 0 ) {
+		return 'Today';
+	}
+	if ( 1 === $days ) {
+		return 'Yesterday';
+	}
+	if ( $days < 14 ) {
+		return sprintf( '%d days ago', $days );
+	}
+	if ( $days < 63 ) {
+		return sprintf( '%d weeks ago', intdiv( $days, 7 ) );
+	}
+	if ( $days < 730 ) {
+		return sprintf( '%d months ago', intdiv( $days, 30 ) );
+	}
+	return sprintf( '%d years ago', intdiv( $days, 365 ) );
 }

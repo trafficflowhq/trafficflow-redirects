@@ -19,6 +19,11 @@ const TRAFFICFLOW_REDIRECTS_OPTION   = 'trafficflow_redirects';
 const TRAFFICFLOW_REDIRECTS_PER_PAGE = 50;
 
 /**
+ * Option with the last day each rule redirected a visitor; apart from the rules, so a visit never rewrites them.
+ */
+const TRAFFICFLOW_REDIRECTS_USED_OPTION = 'trafficflow_redirects_last_used';
+
+/**
  * Option of versions 1.x, read once to move its rules into TRAFFICFLOW_REDIRECTS_OPTION.
  */
 const TRAFFICFLOW_REDIRECTS_LEGACY_OPTION = 'kn_redirects';
@@ -115,7 +120,23 @@ function trafficflow_redirects_handle() {
 	}
 	$hit = trafficflow_redirects_match( $path, trafficflow_redirects_compiled() );
 	if ( null !== $hit ) {
+		trafficflow_redirects_note_use( $hit['id'] );
 		trafficflow_redirects_do( $hit['target'], $hit['status'] );
+	}
+}
+
+/**
+ * Note the day a rule redirected a visitor: at most one write per rule and day.
+ *
+ * Two visits in the same moment may both write; one day is then lost, and the next visit notes it again.
+ *
+ * @param int $id ID of the rule that matched.
+ * @return void
+ */
+function trafficflow_redirects_note_use( $id ) {
+	$used = trafficflow_redirects_mark_used( get_option( TRAFFICFLOW_REDIRECTS_USED_OPTION ), (int) $id, wp_date( 'Y-m-d' ) );
+	if ( null !== $used ) {
+		update_option( TRAFFICFLOW_REDIRECTS_USED_OPTION, $used, false );
 	}
 }
 
