@@ -314,6 +314,55 @@ function trafficflow_redirects_own_hosts() {
 }
 
 /**
+ * How this site answers a path: 200 for published content, else the status of a HEAD request to the site.
+ *
+ * The post lookup finds posts, pages and products but no archives, so the site itself answers for the rest.
+ *
+ * @param string $path Path on this site.
+ * @return array{code:int,location:string}|null Null when the site cannot be asked, for example behind a login.
+ */
+function trafficflow_redirects_target_status( $path ) {
+	$url     = home_url( $path );
+	$post_id = url_to_postid( $url );
+	if ( $post_id && 'publish' === get_post_status( $post_id ) ) {
+		return array(
+			'code'     => 200,
+			'location' => '',
+		);
+	}
+
+	$response = wp_safe_remote_head(
+		$url,
+		array(
+			'redirection' => 0,
+			'timeout'     => 5,
+			/** This filter is documented in wp-includes/class-wp-http-streams.php */
+			'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core filter for requests to the own site.
+		)
+	);
+	if ( is_wp_error( $response ) ) {
+		return null;
+	}
+
+	$location = (string) wp_remote_retrieve_header( $response, 'location' );
+	return array(
+		'code'     => (int) wp_remote_retrieve_response_code( $response ),
+		'location' => '' === $location ? '' : trafficflow_redirects_clean_path( $location, trafficflow_redirects_own_hosts(), false ),
+	);
+}
+
+/**
+ * Whether published content lives at a path.
+ *
+ * @param string $path Path on this site.
+ * @return bool
+ */
+function trafficflow_redirects_has_content( $path ) {
+	$post_id = url_to_postid( home_url( $path ) );
+	return $post_id && 'publish' === get_post_status( $post_id );
+}
+
+/**
  * Text of a notice named in the URL after an action.
  *
  * @param string $code added, updated or deleted.
@@ -337,7 +386,8 @@ function trafficflow_redirects_admin_page() {
 	}
 
 	$form   = trafficflow_redirects_form_state();
-	$errors = is_array( $form ) ? (array) $form['errors'] : array();
+	$errors   = is_array( $form ) ? (array) ( $form['errors'] ?? array() ) : array();
+	$warnings = is_array( $form ) ? (array) ( $form['warnings'] ?? array() ) : array();
 	$notice = isset( $_GET[ TRAFFICFLOW_REDIRECTS_NOTICE_ARG ] ) ? trafficflow_redirects_notice_text( sanitize_key( wp_unslash( $_GET[ TRAFFICFLOW_REDIRECTS_NOTICE_ARG ] ) ) ) : '';
 	$data   = trafficflow_redirects_data();
 	$rules  = $data['rules'];
@@ -387,6 +437,13 @@ function trafficflow_redirects_admin_page() {
 		}
 		echo '</div>';
 	}
+	if ( $warnings ) {
+		echo '<div class="notice notice-warning" role="alert"><p><strong>Check before saving.</strong> The rule is not saved yet. Change it, or choose «Save anyway».</p>';
+		foreach ( $warnings as $message ) {
+			echo '<p>' . esc_html( $message ) . '</p>';
+		}
+		echo '</div>';
+	}
 
 	// Add / edit form.
 	echo '<h2>' . ( $edit ? 'Edit redirect' : 'Add redirect' ) . '</h2>';
@@ -417,8 +474,15 @@ function trafficflow_redirects_admin_page() {
 		checked( ! $values || ! empty( $values['enabled'] ), true, false )
 	);
 	echo '</tbody></table>';
-	submit_button( $edit ? 'Update redirect' : 'Add redirect' );
-	echo '</form>';
+	echo '<p class="submit">';
+	submit_button( $edit ? 'Update redirect' : 'Add redirect', 'primary', 'submit', false );
+	if ( $warnings ) {
+		printf(
+			' <button type="submit" class="button" name="confirm" value="%s">Save anyway</button>',
+			esc_attr( (string) $form['fingerprint'] )
+		);
+	}
+	echo '</p></form>';
 
 	// Search.
 	echo '<hr><form method="get" style="display:inline-block"><input type="hidden" name="page" value="trafficflow-redirects">';
@@ -519,6 +583,21 @@ function trafficflow_redirects_handle_actions() {
 					'errors' => $errors,
 				),
 			);
+		}
+		$confirmed = isset( $_POST['confirm'] ) && hash_equals( trafficflow_redirects_fingerprint( $rule ), sanitize_key( wp_unslash( $_POST['confirm'] ) ) );
+		if ( ! $confirmed ) {
+			$warnings = trafficflow_redirects_warnings( $rule, $data['rules'], $id, 'trafficflow_redirects_target_status', 'trafficflow_redirects_has_content' );
+			if ( $warnings ) {
+				return array(
+					'notice' => '',
+					'rule'   => 0,
+					'form'   => $rule + array(
+						'id'          => $id,
+						'warnings'    => $warnings,
+						'fingerprint' => trafficflow_redirects_fingerprint( $rule ),
+					),
+				);
+			}
 		}
 		if ( $id ) {
 			$rule['id']           = $id;
