@@ -51,6 +51,21 @@ function tfi_wp( string ...$args ): array {
 }
 
 /**
+ * Run WP-CLI and decode its JSON output.
+ *
+ * @param string ...$args Command and arguments after wp, with --format=json or a command that prints JSON.
+ * @return array<mixed>
+ */
+function tfi_json( string ...$args ): array {
+	$result = tfi_wp( ...$args );
+	$data   = json_decode( $result['out'], true );
+	if ( ! is_array( $data ) ) {
+		throw new RuntimeException( 'No JSON from wp ' . implode( ' ', $args ) . ": \n" . $result['out'] . "\n" . $result['err'] );
+	}
+	return $data;
+}
+
+/**
  * Run PHP in the site through wp eval and return what it echoes.
  *
  * @param string $php PHP code without the opening tag.
@@ -158,8 +173,19 @@ function tfi_login( string $user = 'admin' ): string {
 			],
 		]
 	);
-	if ( 302 !== $login['status'] ) {
-		throw new RuntimeException( 'Login of ' . $user . ' failed with status ' . $login['status'] . '.' );
+	$admin = tfi_request( TFI_SITE . '/wp-admin/', [ 'cookies' => $jar ] );
+	if ( 302 !== $login['status'] || 200 !== $admin['status'] ) {
+		throw new RuntimeException(
+			sprintf(
+				'Login of %s failed: login %d to %s, admin %d to %s. Cookies: %s',
+				$user,
+				$login['status'],
+				$login['headers']['location'] ?? '-',
+				$admin['status'],
+				$admin['headers']['location'] ?? '-',
+				(string) file_get_contents( $jar )
+			)
+		);
 	}
 	$jars[ $user ] = $jar;
 	return $jar;

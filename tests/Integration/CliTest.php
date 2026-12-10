@@ -25,7 +25,7 @@ beforeEach(
 it(
 	'lists the rules newest first, and counts them',
 	function () {
-		$list = json_decode( tfi_wp( 'trafficflow-redirects', 'list', '--format=json' )['out'], true );
+		$list = tfi_json( 'trafficflow-redirects', 'list', '--format=json' );
 
 		expect( array_column( $list, 'id' ) )->toBe( [ 4, 3, 2, 1 ] )
 			->and( $list[0] )->toMatchArray(
@@ -56,7 +56,7 @@ it(
 it(
 	'exports every field of every rule as JSON',
 	function () {
-		$export = json_decode( tfi_wp( 'trafficflow-redirects', 'export' )['out'], true );
+		$export = tfi_json( 'trafficflow-redirects', 'export' );
 
 		expect( $export )->toHaveCount( 4 )
 			->and( $export[3] )->toBe(
