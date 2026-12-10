@@ -14,6 +14,10 @@
 		width: 5.5em;
 	}
 
+	.trafficflow-redirects .column-last_used {
+		width: 8.5em;
+	}
+
 	.trafficflow-redirects .column-active {
 		width: 6.5em;
 	}
