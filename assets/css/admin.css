@@ -1,0 +1,182 @@
+/* Tools → Redirects: compact panel, one line per rule. */
+
+@media screen and (min-width: 783px) {
+
+	.trafficflow-redirects .wp-list-table {
+		table-layout: fixed;
+	}
+
+	.trafficflow-redirects .column-status {
+		width: 4.5em;
+	}
+
+	.trafficflow-redirects .column-type,
+	.trafficflow-redirects .column-active {
+		width: 5.5em;
+	}
+}
+
+.trafficflow-redirects-path {
+	display: block;
+	overflow: hidden;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.trafficflow-redirects .column-status abbr {
+	text-decoration: none;
+}
+
+.trafficflow-redirects-type {
+	padding: 1px 6px;
+	border-radius: 9px;
+	background: #f0f0f1;
+	font-size: 12px;
+}
+
+.trafficflow-redirects-type.is-regex {
+	background: #f5e6ab;
+}
+
+/* Row actions also show while a link in the row has keyboard focus, with or without core's script. */
+.trafficflow-redirects tr:focus-within .row-actions {
+	position: static;
+}
+
+/*
+ * One line per rule on wider screens: Edit and Delete sit at the end of the source cell instead of a second line.
+ * Hidden off-screen (not with visibility), so the links stay reachable with the keyboard.
+ */
+@media screen and (min-width: 783px) {
+
+	.trafficflow-redirects .column-source {
+		position: relative;
+	}
+
+	.trafficflow-redirects .column-source .row-actions {
+		position: absolute;
+		top: 50%;
+		left: -9999em;
+		padding: 2px 0 2px 12px;
+		background: #fff;
+		transform: translateY(-50%);
+		white-space: nowrap;
+	}
+
+	.trafficflow-redirects .striped > tbody > :nth-child(odd) .column-source .row-actions {
+		background: #f6f7f7;
+	}
+
+	.trafficflow-redirects tr.trafficflow-redirects-current .column-source .row-actions {
+		background: #f0f6fc;
+	}
+
+	.trafficflow-redirects tr:hover .column-source .row-actions,
+	.trafficflow-redirects tr:focus-within .column-source .row-actions,
+	.trafficflow-redirects .column-source .row-actions.visible {
+		position: absolute;
+		right: 10px;
+		left: auto;
+	}
+}
+
+.trafficflow-redirects .striped > tbody > tr.trafficflow-redirects-current,
+.trafficflow-redirects .wp-list-table > tbody > tr.trafficflow-redirects-current {
+	background: #f0f6fc;
+}
+
+.trafficflow-redirects tr.trafficflow-redirects-current > :first-child {
+	box-shadow: inset 4px 0 0 #2271b1;
+}
+
+.trafficflow-redirects-panel {
+	margin: 12px 0 16px;
+	padding: 12px 16px;
+	border: 1px solid #c3c4c7;
+	background: #fff;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.trafficflow-redirects-panel-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	align-items: baseline;
+}
+
+.trafficflow-redirects-panel-head h2 {
+	margin: 0;
+	font-size: 14px;
+}
+
+.trafficflow-redirects-panel-head .description {
+	margin: 0;
+}
+
+.trafficflow-redirects-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr) 15em;
+	gap: 10px;
+	align-items: end;
+	margin: 10px 0;
+}
+
+.trafficflow-redirects-field {
+	margin: 0;
+}
+
+.trafficflow-redirects-field label {
+	display: block;
+	margin-bottom: 4px;
+	font-weight: 600;
+}
+
+.trafficflow-redirects-field input,
+.trafficflow-redirects-field select {
+	width: 100%;
+	max-width: none;
+}
+
+.trafficflow-redirects-arrow {
+	padding-bottom: 6px;
+	color: #50575e;
+	text-align: center;
+}
+
+.trafficflow-redirects-panel .notice.inline {
+	margin: 0 0 10px;
+}
+
+.trafficflow-redirects-panel .notice ul {
+	margin: 0 0 8px 18px;
+	list-style: disc;
+}
+
+.trafficflow-redirects-panel-foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 20px;
+	align-items: center;
+}
+
+.trafficflow-redirects-cancel {
+	margin-left: auto;
+}
+
+@media screen and (max-width: 782px) {
+
+	.trafficflow-redirects-path {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	.trafficflow-redirects-fields {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.trafficflow-redirects-arrow {
+		display: none;
+	}
+}
