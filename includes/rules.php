@@ -411,3 +411,31 @@ function trafficflow_redirects_warnings( array $rule, array $rules, int $id, cal
 function trafficflow_redirects_fingerprint( array $rule ): string {
 	return md5( (string) wp_json_encode( [ (string) $rule['source'], (string) $rule['target'], (int) $rule['status'], ! empty( $rule['regex'] ) ] ) );
 }
+
+/**
+ * The rules for the list: those whose source or target contains the search text, newest first.
+ *
+ * @param array<int, array<string, mixed>> $rules Stored rules, keyed by ID.
+ * @param array<string, string|int>        $args  List state from trafficflow_redirects_list_args(): s.
+ * @return list<array<string, mixed>> Rules, each with its ID.
+ */
+function trafficflow_redirects_list_rules( array $rules, array $args ): array {
+	$search = (string) ( $args['s'] ?? '' );
+	$list   = [];
+	foreach ( $rules as $id => $rule ) {
+		$rule['id'] = (int) ( $rule['id'] ?? $id );
+		if ( '' !== $search && false === stripos( (string) $rule['source'], $search ) && false === stripos( (string) $rule['target'], $search ) ) {
+			continue;
+		}
+		$list[] = $rule;
+	}
+
+	usort(
+		$list,
+		static function ( array $a, array $b ): int {
+			return $b['id'] <=> $a['id'];
+		}
+	);
+
+	return $list;
+}
