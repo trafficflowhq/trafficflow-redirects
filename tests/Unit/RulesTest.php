@@ -48,10 +48,10 @@ it(
 
 		expect( $compiled['exact'] )->toBe(
 			[
-				'/alt' => [ '/neu/', 301 ],
-				'/weg' => [ '', 410 ],
+				'/alt' => [ '/neu/', 301, 1 ],
+				'/weg' => [ '', 410, 3 ],
 			]
-		)->and( $compiled['regex'] )->toBe( [ [ '#^/blog/(.*)$#', '/ratgeber/$1', 302 ] ] );
+		)->and( $compiled['regex'] )->toBe( [ [ '#^/blog/(.*)$#', '/ratgeber/$1', 302, 2 ] ] );
 	}
 );
 
