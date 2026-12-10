@@ -161,12 +161,49 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 */
 	public function get_columns() {
 		return [
+			'cb'     => '<input type="checkbox">',
 			'source' => 'Source',
 			'target' => 'Target',
 			'status' => 'Status',
 			'type'   => 'Type',
 			'active' => 'Active',
 		];
+	}
+
+	/**
+	 * The bulk actions.
+	 *
+	 * @return array<string, string>
+	 */
+	protected function get_bulk_actions() {
+		return [
+			'enable'  => 'Enable',
+			'disable' => 'Disable',
+			'delete'  => 'Delete',
+		];
+	}
+
+	/**
+	 * The bulk actions menu and its Apply button.
+	 *
+	 * Unlike core, Apply has a name: the handler acts only when Apply was pressed, not when Enter in the search
+	 * field sends the form with a bulk action still chosen. Its value says which of the two menus to read.
+	 *
+	 * @param string $which top or bottom.
+	 * @return void
+	 */
+	protected function bulk_actions( $which = '' ) {
+		$which = 'bottom' === $which ? 'bottom' : 'top';
+		printf(
+			'<label for="bulk-action-selector-%1$s" class="screen-reader-text">Select bulk action</label><select name="%2$s" id="bulk-action-selector-%1$s"><option value="-1">Bulk actions</option>',
+			esc_attr( $which ),
+			'top' === $which ? 'action' : 'action2'
+		);
+		foreach ( $this->get_bulk_actions() as $key => $label ) {
+			printf( '<option value="%s">%s</option>', esc_attr( $key ), esc_html( $label ) );
+		}
+		echo '</select>';
+		printf( '<button type="submit" name="bulk_apply" value="%s" class="button action">Apply</button>', esc_attr( $which ) );
 	}
 
 	/**
@@ -245,6 +282,21 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 */
 	private function path( string $path ): string {
 		return sprintf( '<span class="trafficflow-redirects-path" title="%1$s">%1$s</span>', esc_attr( $path ) );
+	}
+
+	/**
+	 * The checkbox of a row.
+	 *
+	 * @param array<string, mixed> $item The rule.
+	 * @return string
+	 */
+	protected function column_cb( $item ) {
+		$id = (int) $item['id'];
+		return sprintf(
+			'<input id="cb-select-%1$d" type="checkbox" name="id[]" value="%1$d"><label for="cb-select-%1$d"><span class="screen-reader-text">%2$s</span></label>',
+			$id,
+			esc_html( sprintf( 'Select %s', (string) $item['source'] ) )
+		);
 	}
 
 	/**

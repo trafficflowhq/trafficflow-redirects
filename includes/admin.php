@@ -22,6 +22,11 @@ const TRAFFICFLOW_REDIRECTS_NOTICE_ARG = 'trafficflow_redirects_notice';
  */
 const TRAFFICFLOW_REDIRECTS_RULE_ARG = 'trafficflow_redirects_rule';
 
+/**
+ * Query argument that says how many rules a bulk action changed.
+ */
+const TRAFFICFLOW_REDIRECTS_COUNT_ARG = 'trafficflow_redirects_count';
+
 add_action( 'admin_menu', 'trafficflow_redirects_admin_menu' );
 add_action( 'admin_enqueue_scripts', 'trafficflow_redirects_enqueue' );
 add_filter( 'removable_query_args', 'trafficflow_redirects_removable_query_args' );
@@ -47,6 +52,7 @@ function trafficflow_redirects_admin_menu() {
 function trafficflow_redirects_removable_query_args( $args ) {
 	$args[] = TRAFFICFLOW_REDIRECTS_NOTICE_ARG;
 	$args[] = TRAFFICFLOW_REDIRECTS_RULE_ARG;
+	$args[] = TRAFFICFLOW_REDIRECTS_COUNT_ARG;
 	return $args;
 }
 
@@ -65,12 +71,16 @@ function trafficflow_redirects_load_page() {
 	$result = trafficflow_redirects_handle_actions();
 	if ( '' === $result['notice'] ) {
 		trafficflow_redirects_form_state( $result['form'] );
+		trafficflow_redirects_delete_state( $result['delete'] );
 		return;
 	}
 
 	$args = [ TRAFFICFLOW_REDIRECTS_NOTICE_ARG => $result['notice'] ];
 	if ( $result['rule'] ) {
 		$args[ TRAFFICFLOW_REDIRECTS_RULE_ARG ] = $result['rule'];
+	}
+	if ( $result['count'] ) {
+		$args[ TRAFFICFLOW_REDIRECTS_COUNT_ARG ] = $result['count'];
 	}
 	wp_safe_redirect( trafficflow_redirects_list_url( $args ) );
 	exit;
@@ -132,6 +142,20 @@ function trafficflow_redirects_form_state( $form = null ) {
 	static $state = null;
 	if ( null !== $form ) {
 		$state = $form;
+	}
+	return $state;
+}
+
+/**
+ * The rules chosen for bulk delete, for the confirm screen of this request only.
+ *
+ * @param list<int>|null $ids IDs to keep; null reads them.
+ * @return list<int>
+ */
+function trafficflow_redirects_delete_state( $ids = null ) {
+	static $state = [];
+	if ( null !== $ids ) {
+		$state = $ids;
 	}
 	return $state;
 }
@@ -216,16 +240,23 @@ function trafficflow_redirects_has_content( $path ) {
 /**
  * Text of a notice named in the URL after an action.
  *
- * @param string $code added, updated or deleted.
+ * @param string $code  added, updated, deleted, enabled, disabled, a bulk_ code, or a reason nothing happened.
+ * @param int    $count Rules a bulk action changed.
  * @return string Empty for an unknown code.
  */
-function trafficflow_redirects_notice_text( $code ) {
+function trafficflow_redirects_notice_text( $code, $count = 0 ) {
+	$one   = 1 === $count;
 	$texts = [
-		'added'    => 'Redirect added.',
-		'updated'  => 'Redirect updated.',
-		'deleted'  => 'Redirect deleted.',
-		'enabled'  => 'Redirect switched on.',
-		'disabled' => 'Redirect switched off.',
+		'added'         => 'Redirect added.',
+		'updated'       => 'Redirect updated.',
+		'deleted'       => 'Redirect deleted.',
+		'enabled'       => 'Redirect switched on.',
+		'disabled'      => 'Redirect switched off.',
+		'bulk_enabled'  => sprintf( $one ? '%d redirect switched on.' : '%d redirects switched on.', $count ),
+		'bulk_disabled' => sprintf( $one ? '%d redirect switched off.' : '%d redirects switched off.', $count ),
+		'bulk_deleted'  => sprintf( $one ? '%d redirect deleted.' : '%d redirects deleted.', $count ),
+		'none_selected' => 'No redirects selected. Tick the redirects to change first.',
+		'no_action'     => 'No bulk action chosen. Choose Enable, Disable or Delete first.',
 	];
 	return $texts[ $code ] ?? '';
 }
@@ -310,7 +341,7 @@ function trafficflow_redirects_admin_page() {
 	echo '<hr class="wp-header-end">';
 
 	$code   = sanitize_key( trafficflow_redirects_query_var( TRAFFICFLOW_REDIRECTS_NOTICE_ARG ) );
-	$notice = trafficflow_redirects_notice_text( $code );
+	$notice = trafficflow_redirects_notice_text( $code, absint( trafficflow_redirects_query_var( TRAFFICFLOW_REDIRECTS_COUNT_ARG ) ) );
 	if ( '' !== $notice ) {
 		$text = esc_html( $notice );
 		if ( $saved && in_array( $code, [ 'enabled', 'disabled' ], true ) ) {
@@ -323,7 +354,15 @@ function trafficflow_redirects_admin_page() {
 				(int) $saved['status']
 			);
 		}
-		echo '<div class="notice notice-success is-dismissible"><p>' . wp_kses( $text, [ 'code' => [] ] ) . '</p></div>';
+		$type = in_array( $code, [ 'none_selected', 'no_action' ], true ) ? 'warning' : 'success';
+		printf( '<div class="notice notice-%s is-dismissible"><p>%s</p></div>', esc_attr( $type ), wp_kses( $text, [ 'code' => [] ] ) );
+	}
+
+	$delete = trafficflow_redirects_delete_state();
+	if ( $delete ) {
+		trafficflow_redirects_render_delete_confirm( $delete, $rules );
+		echo '</div>';
+		return;
 	}
 
 	if ( $open ) {
@@ -429,6 +468,42 @@ function trafficflow_redirects_render_panel( $form, $rule, $edit_id ) {
 }
 
 /**
+ * The confirm screen of a bulk delete: the chosen rules, Delete and Cancel.
+ *
+ * @param list<int>                        $ids   IDs of the chosen rules, all stored.
+ * @param array<int, array<string, mixed>> $rules Stored rules, keyed by ID.
+ * @return void
+ */
+function trafficflow_redirects_render_delete_confirm( $ids, $rules ) {
+	$count = count( $ids );
+
+	echo '<div class="trafficflow-redirects-confirm">';
+	printf( '<h2>%s</h2>', esc_html( sprintf( 1 === $count ? 'Delete %d redirect?' : 'Delete %d redirects?', $count ) ) );
+	echo '<p>' . esc_html( 'These rules will be deleted. Their source paths then answer like any other address of the site, often with «Page not found».' ) . '</p>';
+	echo '<ul class="trafficflow-redirects-confirm-list">';
+	foreach ( $ids as $id ) {
+		$rule = $rules[ $id ];
+		printf(
+			'<li><code>%s</code> → <code>%s</code> (%d)</li>',
+			esc_html( (string) $rule['source'] ),
+			esc_html( '' === (string) $rule['target'] ? '—' : (string) $rule['target'] ),
+			(int) $rule['status']
+		);
+	}
+	echo '</ul>';
+
+	printf( '<form method="post" action="%s">', esc_url( trafficflow_redirects_list_url() ) );
+	wp_nonce_field( 'trafficflow_redirects_bulk_delete' );
+	echo '<input type="hidden" name="trafficflow_redirects_action" value="bulk_delete">';
+	foreach ( $ids as $id ) {
+		printf( '<input type="hidden" name="id[]" value="%d">', (int) $id );
+	}
+	printf( '<p class="submit"><button type="submit" class="button button-primary">%s</button> ', esc_html( 1 === $count ? 'Delete redirect' : 'Delete redirects' ) );
+	printf( '<a class="button" href="%s">Cancel</a></p>', esc_url( trafficflow_redirects_list_url() ) );
+	echo '</form></div>';
+}
+
+/**
  * A list of form messages with a heading, as an inline notice.
  *
  * @param string[] $messages Messages.
@@ -465,18 +540,41 @@ function trafficflow_redirects_status_labels() {
 /**
  * Handle add/update/delete POST + GET actions.
  *
- * @return array{notice:string,rule:int,form:array<string,mixed>|null} The notice code and the saved rule's ID after a change (added, updated,
- *     deleted), or an empty code and the typed values with an error when nothing was saved.
+ * @return array{notice:string,rule:int,count:int,form:array<string,mixed>|null,delete:list<int>} The notice code, the saved rule's ID and
+ *     the number of rules a bulk action changed; or an empty code with the typed values after a form error, or with the rules to confirm
+ *     for a bulk delete.
  */
 function trafficflow_redirects_handle_actions() {
-	$none   = [
+	$none = [
 		'notice' => '',
 		'rule'   => 0,
+		'count'  => 0,
 		'form'   => null,
+		'delete' => [],
 	];
+
+	$bulk = trafficflow_redirects_handle_bulk();
+	if ( null !== $bulk ) {
+		return $bulk + $none;
+	}
+
 	$action = isset( $_REQUEST['trafficflow_redirects_action'] ) ? sanitize_key( $_REQUEST['trafficflow_redirects_action'] ) : '';
 	if ( '' === $action ) {
 		return $none;
+	}
+
+	if ( 'bulk_delete' === $action && check_admin_referer( 'trafficflow_redirects_bulk_delete' ) ) {
+		$data   = trafficflow_redirects_data();
+		$ids    = trafficflow_redirects_bulk_ids( wp_unslash( $_POST['id'] ?? [] ), $data['rules'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only whole numbers of stored rules pass.
+		$notice = $ids ? 'bulk_deleted' : 'none_selected';
+		if ( $ids ) {
+			$data['rules'] = trafficflow_redirects_bulk_apply( $data['rules'], $ids, 'delete' );
+			trafficflow_redirects_save( $data );
+		}
+		return [
+			'notice' => $notice,
+			'count'  => count( $ids ),
+		] + $none;
 	}
 
 	if ( 'save' === $action && check_admin_referer( 'trafficflow_redirects_save' ) ) {
@@ -502,27 +600,23 @@ function trafficflow_redirects_handle_actions() {
 		$errors = trafficflow_redirects_errors( $rule, $data['rules'], $id );
 		if ( $errors ) {
 			return [
-				'notice' => '',
-				'rule'   => 0,
-				'form'   => $rule + [
+				'form' => $rule + [
 					'id'     => $id,
 					'errors' => $errors,
 				],
-			];
+			] + $none;
 		}
 		$confirmed = isset( $_POST['confirm'] ) && hash_equals( trafficflow_redirects_fingerprint( $rule ), sanitize_key( wp_unslash( $_POST['confirm'] ) ) );
 		if ( ! $confirmed ) {
 			$warnings = trafficflow_redirects_warnings( $rule, $data['rules'], $id, 'trafficflow_redirects_target_status', 'trafficflow_redirects_has_content' );
 			if ( $warnings ) {
 				return [
-					'notice' => '',
-					'rule'   => 0,
-					'form'   => $rule + [
+					'form' => $rule + [
 						'id'          => $id,
 						'warnings'    => $warnings,
 						'fingerprint' => trafficflow_redirects_fingerprint( $rule ),
 					],
-				];
+				] + $none;
 			}
 		}
 		if ( $id ) {
@@ -539,8 +633,7 @@ function trafficflow_redirects_handle_actions() {
 		return [
 			'notice' => $code,
 			'rule'   => (int) $rule['id'],
-			'form'   => null,
-		];
+		] + $none;
 	}//end if
 
 	if ( 'toggle' === $action && check_admin_referer( 'trafficflow_redirects_toggle', '_wpnonce_toggle' ) ) {
@@ -553,8 +646,7 @@ function trafficflow_redirects_handle_actions() {
 			return [
 				'notice' => $on ? 'enabled' : 'disabled',
 				'rule'   => $id,
-				'form'   => null,
-			];
+			] + $none;
 		}
 	}
 
@@ -564,13 +656,52 @@ function trafficflow_redirects_handle_actions() {
 			$data = trafficflow_redirects_data();
 			unset( $data['rules'][ $id ] );
 			trafficflow_redirects_save( $data );
-			return [
-				'notice' => 'deleted',
-				'rule'   => 0,
-				'form'   => null,
-			];
+			return [ 'notice' => 'deleted' ] + $none;
 		}
 	}
 
 	return $none;
+}
+
+/**
+ * A bulk action from the list: Enable and Disable at once, Delete after the confirm screen.
+ *
+ * The list is a GET form, like core's lists. Only a press on Apply counts, see
+ * TrafficFlow_Redirects_List_Table::bulk_actions().
+ *
+ * @return array{notice:string,count?:int,delete?:list<int>}|null Null when the request is no bulk action.
+ */
+function trafficflow_redirects_handle_bulk() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- the nonce is checked before anything changes.
+	$which = isset( $_GET['bulk_apply'] ) && is_scalar( $_GET['bulk_apply'] ) ? sanitize_key( wp_unslash( $_GET['bulk_apply'] ) ) : '';
+	if ( ! in_array( $which, [ 'top', 'bottom' ], true ) ) {
+		return null;
+	}
+	check_admin_referer( 'bulk-redirects' );
+
+	$field  = 'top' === $which ? 'action' : 'action2';
+	$action = isset( $_GET[ $field ] ) && is_scalar( $_GET[ $field ] ) ? sanitize_key( wp_unslash( $_GET[ $field ] ) ) : '';
+	$data   = trafficflow_redirects_data();
+	$ids    = trafficflow_redirects_bulk_ids( wp_unslash( $_GET['id'] ?? [] ), $data['rules'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only whole numbers of stored rules pass.
+	// phpcs:enable
+
+	if ( ! in_array( $action, [ 'enable', 'disable', 'delete' ], true ) ) {
+		return [ 'notice' => 'no_action' ];
+	}
+	if ( ! $ids ) {
+		return [ 'notice' => 'none_selected' ];
+	}
+	if ( 'delete' === $action ) {
+		return [
+			'notice' => '',
+			'delete' => $ids,
+		];
+	}
+
+	$data['rules'] = trafficflow_redirects_bulk_apply( $data['rules'], $ids, $action );
+	trafficflow_redirects_save( $data );
+	return [
+		'notice' => 'enable' === $action ? 'bulk_enabled' : 'bulk_disabled',
+		'count'  => count( $ids ),
+	];
 }
