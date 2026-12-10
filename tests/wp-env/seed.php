@@ -144,6 +144,10 @@ pll_save_post_translations(
 );
 update_option( 'tf_test_content', $content, false );
 
+// No setup wizards: Polylang and WooCommerce send the first admin visit within 30 seconds of activation to theirs.
+delete_transient( 'pll_activation_redirect' );
+delete_transient( '_wc_activation_redirect' );
+
 // An editor, to check that the page stays admins-only. Password as the admin's: password.
 if ( ! get_user_by( 'login', 'editor' ) ) {
 	$editor = wp_insert_user(
