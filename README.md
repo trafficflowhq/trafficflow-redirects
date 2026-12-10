@@ -18,6 +18,44 @@ Plugin folder, text domain and release zip: `trafficflow-redirects`.
 - **Admin page:** `Tools` → `Redirects` lists, searches, adds, edits and deletes rules.
 The rules live in the option `trafficflow_redirects`, so each site keeps its own list. Every redirect the plugin sends carries the header `X-TrafficFlow-Redirect` (`redirect`, or `gone` for a 410).
 
+## WP-CLI
+
+Every command explains its options with `wp help trafficflow-redirects <command>`.
+
+List the rules, here the 410 rules as CSV:
+
+```bash
+wp trafficflow-redirects list --status=410 --format=csv
+```
+
+Find loops, chains, rules that never match and broken patterns. Exits with 1 when it finds one:
+
+```bash
+wp trafficflow-redirects check
+```
+
+Export all rules, as JSON (every detail) or CSV:
+
+```bash
+wp trafficflow-redirects export > redirects.json
+```
+
+```bash
+wp trafficflow-redirects export --format=csv > redirects.csv
+```
+
+Import rules from the JSON of an export or from CSV with a header row (`source`, `target`, `status`, `regex`, `enabled`). Without `--go` it only shows what it would do:
+
+```bash
+wp trafficflow-redirects import redirects.csv
+```
+
+```bash
+wp trafficflow-redirects import redirects.csv --go
+```
+
+Each row is cleaned and checked like the admin form. A row whose path a rule already redirects is skipped: an import never changes a stored rule.
+
 ## Update from 1.x
 
 Version 2.0.0 uses neutral names, so the plugin carries no shop name:
