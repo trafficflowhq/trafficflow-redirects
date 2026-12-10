@@ -290,6 +290,12 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 					esc_url( trafficflow_redirects_list_url( [ 'edit' => $id ] ) ),
 					esc_attr( sprintf( 'Edit redirect %s', $source ) )
 				),
+				'toggle' => sprintf(
+					'<button type="submit" form="trafficflow-redirects-toggle" name="id" value="%d" class="button-link" aria-label="%s">%s</button>',
+					$id,
+					esc_attr( sprintf( '%s redirect %s', $this->active( $item ) ? 'Disable' : 'Enable', $source ) ),
+					esc_html( $this->active( $item ) ? 'Disable' : 'Enable' )
+				),
 				'delete' => sprintf(
 					'<a href="%s" class="submitdelete" aria-label="%s" onclick="return confirm( this.dataset.confirm );" data-confirm="%s">Delete</a>',
 					esc_url( $delete ),
@@ -297,6 +303,33 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 					esc_attr( sprintf( 'Delete the redirect %s?', $source ) )
 				),
 			]
+		);
+	}
+
+	/**
+	 * Whether a rule is switched on; rules stored without the flag are.
+	 *
+	 * @param array<string, mixed> $item The rule.
+	 * @return bool
+	 */
+	private function active( array $item ): bool {
+		return ! isset( $item['enabled'] ) || (bool) $item['enabled'];
+	}
+
+	/**
+	 * The on/off switch: a button that sends the toggle form below the list, so it works without JavaScript.
+	 *
+	 * @param array<string, mixed> $item The rule.
+	 * @return string
+	 */
+	private function switch_button( array $item ): string {
+		$active = $this->active( $item );
+		return sprintf(
+			'<button type="submit" form="trafficflow-redirects-toggle" name="id" value="%1$d" class="trafficflow-redirects-switch" aria-pressed="%2$s" aria-label="%3$s"><span class="trafficflow-redirects-switch-track" aria-hidden="true"></span><span class="trafficflow-redirects-switch-text" aria-hidden="true">%4$s</span></button>',
+			(int) $item['id'],
+			$active ? 'true' : 'false',
+			esc_attr( sprintf( 'Active: %s', (string) $item['source'] ) ),
+			esc_html( $active ? 'On' : 'Off' )
 		);
 	}
 
@@ -320,7 +353,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 					? '<span class="trafficflow-redirects-type">Path</span>'
 					: '<span class="trafficflow-redirects-type is-regex">Regex</span>';
 			case 'active':
-				return ! isset( $item['enabled'] ) || $item['enabled'] ? esc_html( 'Active' ) : esc_html( 'Off' );
+				return $this->switch_button( $item );
 		}
 
 		return '';
