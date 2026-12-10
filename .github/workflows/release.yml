@@ -2,10 +2,12 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    # Bare versions such as 2.1.0, never v2.1.0.
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
 
 jobs:
   release:
+    name: GitHub release (Dev Toolbox)
     uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@v2.0.0
     permissions:
       contents: write
