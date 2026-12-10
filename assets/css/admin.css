@@ -180,3 +180,14 @@
 		display: none;
 	}
 }
+
+.trafficflow-redirects-clear {
+	display: inline-block;
+	margin: 6px 0 0 4px;
+}
+
+.trafficflow-redirects-shown {
+	float: left;
+	margin: 6px 0 0 8px;
+	color: #50575e;
+}

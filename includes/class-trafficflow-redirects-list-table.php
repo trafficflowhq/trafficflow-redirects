@@ -27,12 +27,28 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	private int $current;
 
 	/**
+	 * Search, filters, sorting and page of the request.
+	 *
+	 * @var array<string, string|int>
+	 */
+	private array $args;
+
+	/**
+	 * Rules per view, status and type, from trafficflow_redirects_list_counts().
+	 *
+	 * @var array{view: array<string, int>, status: array<int, int>, type: array<string, int>}
+	 */
+	private array $counts;
+
+	/**
 	 * A table of rules.
 	 *
-	 * @param list<array<string, mixed>> $rules   The rules to show, each with its ID.
-	 * @param int                        $current ID of the rule to highlight; 0 for none.
+	 * @param list<array<string, mixed>>                                                         $rules   The rules to show, each with its ID.
+	 * @param int                                                                                $current ID of the rule to highlight; 0 for none.
+	 * @param array<string, string|int>                                                          $args    List state.
+	 * @param array{view: array<string, int>, status: array<int, int>, type: array<string, int>} $counts  Rules per view, status and type.
 	 */
-	public function __construct( array $rules, int $current ) {
+	public function __construct( array $rules, int $current, array $args, array $counts ) {
 		parent::__construct(
 			[
 				'singular' => 'redirect',
@@ -43,6 +59,99 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 
 		$this->rules   = $rules;
 		$this->current = $current;
+		$this->args    = $args;
+		$this->counts  = $counts;
+	}
+
+	/**
+	 * Whether a view, status, type or search narrows the list.
+	 *
+	 * @return bool
+	 */
+	private function filtered(): bool {
+		return [] !== array_intersect_key( $this->args, array_flip( [ 's', 'view', 'status', 'type' ] ) );
+	}
+
+	/**
+	 * URL of the list without filters and search; sorting stays.
+	 *
+	 * @return string
+	 */
+	private function clear_url(): string {
+		return trafficflow_redirects_list_url( array_fill_keys( [ 's', 'view', 'status', 'type', 'paged' ], false ) );
+	}
+
+	/**
+	 * All | Active | Disabled, each with its count.
+	 *
+	 * @return array<string, string>
+	 */
+	protected function get_views() {
+		$current = (string) ( $this->args['view'] ?? 'all' );
+		$labels  = [
+			'all'      => 'All',
+			'active'   => 'Active',
+			'disabled' => 'Disabled',
+		];
+
+		$links = [];
+		foreach ( $labels as $key => $label ) {
+			$links[ $key ] = [
+				'url'     => trafficflow_redirects_list_url(
+					[
+						'view'  => 'all' === $key ? false : $key,
+						'paged' => false,
+					]
+				),
+				'label'   => sprintf( '%s <span class="count">(%d)</span>', esc_html( $label ), (int) $this->counts['view'][ $key ] ),
+				'current' => $current === $key,
+			];
+		}
+		return $this->get_views_links( $links );
+	}
+
+	/**
+	 * Status and type filters, «Clear filters» and «X of Y», above the list.
+	 *
+	 * @param string $which top or bottom.
+	 * @return void
+	 */
+	protected function extra_tablenav( $which ) {
+		if ( 'top' !== $which ) {
+			return;
+		}
+
+		$status = (string) ( $this->args['status'] ?? '' );
+		$type   = (string) ( $this->args['type'] ?? '' );
+
+		echo '<div class="alignleft actions">';
+		echo '<label for="trafficflow-redirects-filter-status" class="screen-reader-text">Filter by status</label>';
+		echo '<select name="status" id="trafficflow-redirects-filter-status"><option value="">All statuses</option>';
+		foreach ( trafficflow_redirects_status_labels() as $code => $label ) {
+			printf( '<option value="%1$d"%2$s>%1$d %3$s (%4$d)</option>', (int) $code, selected( $status, (string) $code, false ), esc_html( $label ), (int) $this->counts['status'][ $code ] );
+		}
+		echo '</select>';
+		echo '<label for="trafficflow-redirects-filter-type" class="screen-reader-text">Filter by type</label>';
+		echo '<select name="type" id="trafficflow-redirects-filter-type"><option value="">All types</option>';
+		foreach ( [
+			'path'  => 'Path',
+			'regex' => 'Regex',
+		] as $key => $label ) {
+			printf( '<option value="%s"%s>%s (%d)</option>', esc_attr( $key ), selected( $type, $key, false ), esc_html( $label ), (int) $this->counts['type'][ $key ] );
+		}
+		echo '</select>';
+		submit_button( 'Filter', '', 'filter_action', false, [ 'id' => 'trafficflow-redirects-filter-submit' ] );
+		if ( $this->filtered() ) {
+			printf( ' <a class="trafficflow-redirects-clear" href="%s">Clear filters</a>', esc_url( $this->clear_url() ) );
+		}
+		echo '</div>';
+
+		if ( $this->filtered() ) {
+			printf(
+				'<p class="trafficflow-redirects-shown">%s</p>',
+				esc_html( sprintf( '%1$d of %2$d redirects', count( $this->rules ), (int) $this->counts['view']['all'] ) )
+			);
+		}
 	}
 
 	/**
@@ -108,7 +217,11 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 * @return void
 	 */
 	public function no_items() {
-		echo esc_html( 'No redirects found.' );
+		if ( ! $this->filtered() ) {
+			echo esc_html( 'No redirects yet.' );
+			return;
+		}
+		printf( '%s <a href="%s">Clear filters</a>', esc_html( 'No redirects match.' ), esc_url( $this->clear_url() ) );
 	}
 
 	/**
