@@ -1,0 +1,114 @@
+name: Test
+
+# Job names follow «language + layer (tool, target)», as in Lenn & Lucy. The integration and E2E jobs run against
+# the wp-env test site (WordPress, WooCommerce, Polylang), see tests/README.md.
+
+on:
+  pull_request:
+  push:
+    branches: [trunk]
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+
+permissions:
+  contents: read
+
+env:
+  # Downloads through the API with the run's token, not anonymously: avoids HTTP 429 from codeload.github.com.
+  COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.GITHUB_TOKEN }}"}}'
+
+jobs:
+  unit:
+    name: Unit tests (Pest)
+    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/test.yml@v2.0.0
+
+  php-integration:
+    name: PHP integration (Pest, wp-env)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+          coverage: none
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Composer install
+        run: composer install --no-interaction --no-progress
+
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+
+      - name: Start wp-env
+        run: pnpm wp-env start
+
+      - name: Seed the test shop
+        run: pnpm wp-env run cli wp eval-file wp-content/mu-plugins/trafficflow-redirects/tests/wp-env/seed.php
+
+      - name: Pest
+        run: composer test:integration
+
+      - name: Debug log
+        if: failure()
+        run: pnpm wp-env run wordpress cat wp-content/debug.log || true
+
+      - name: Stop wp-env
+        if: always()
+        run: pnpm wp-env stop
+
+  js-e2e:
+    name: JS E2E (Playwright, wp-env)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Start wp-env
+        run: pnpm wp-env start
+
+      - name: Seed the test shop
+        run: pnpm wp-env run cli wp eval-file wp-content/mu-plugins/trafficflow-redirects/tests/wp-env/seed.php
+
+      - name: Playwright
+        run: pnpm test:e2e
+
+      - name: Report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: test-results/
+          retention-days: 7
+
+      - name: Debug log
+        if: failure()
+        run: pnpm wp-env run wordpress cat wp-content/debug.log || true
+
+      - name: Stop wp-env
+        if: always()
+        run: pnpm wp-env stop

@@ -92,7 +92,7 @@ it(
 it(
 	'treats an address of another domain without https:// as another domain',
 	function ( string $value, string $expected ) {
-		expect( trafficflow_redirects_clean_path( $value, [ 'kingnature.ch' ] ) )->toBe( $expected );
+		expect( trafficflow_redirects_clean_path( $value, [ 'kingnature.ch', 'localhost' ] ) )->toBe( $expected );
 	}
 )->with(
 	[
@@ -100,6 +100,7 @@ it(
 		'other domain with www' => [ 'www.example.com/a/b?x=1', 'https://www.example.com/a/b?x=1' ],
 		'own domain'            => [ 'www.kingnature.ch/alt', '/alt/' ],
 		'own domain with port'  => [ 'kingnature.ch:8080/alt', '/alt/' ],
+		'own host without dot'  => [ 'localhost:8888/alt', '/alt/' ],
 		'file, not a domain'    => [ 'index.php/de/alt', '/index.php/de/alt/' ],
 		'html file'             => [ 'old.html', '/old.html' ],
 		'plain path'            => [ 'produkt/alt', '/produkt/alt/' ],

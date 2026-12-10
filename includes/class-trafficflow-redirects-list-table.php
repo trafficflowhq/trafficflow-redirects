@@ -387,18 +387,21 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	/**
 	 * The on/off switch: a button that sends the toggle form below the list, so it works without JavaScript.
 	 *
+	 * The word On or Off comes from CSS: aria-pressed tells the state, and the accessible name «Active: /path/» then
+	 * holds all the button's text (WCAG 2.5.3 Label in Name).
+	 *
 	 * @param array<string, mixed> $item The rule.
 	 * @return string
 	 */
 	private function switch_button( array $item ): string {
 		$active = $this->active( $item );
 		return sprintf(
-			'<button type="submit" form="trafficflow-redirects-toggle" name="id" value="%1$d" class="trafficflow-redirects-switch" aria-pressed="%2$s" aria-label="%3$s"><span class="trafficflow-redirects-switch-track" aria-hidden="true"></span><span class="trafficflow-redirects-switch-text" aria-hidden="true">%4$s</span></button>',
+			'<button type="submit" form="trafficflow-redirects-toggle" name="id" value="%1$d" class="trafficflow-redirects-switch" aria-pressed="%2$s" aria-label="%3$s"><span class="trafficflow-redirects-switch-track" aria-hidden="true"></span><span class="trafficflow-redirects-switch-text" data-text="%4$s" aria-hidden="true"></span></button>',
 			(int) $item['id'],
 			$active ? 'true' : 'false',
 			/* translators: %s: source path. */
 			esc_attr( sprintf( __( 'Active: %s', 'trafficflow-redirects' ), (string) $item['source'] ) ),
-			esc_html( $active ? __( 'On', 'trafficflow-redirects' ) : __( 'Off', 'trafficflow-redirects' ) )
+			esc_attr( $active ? __( 'On', 'trafficflow-redirects' ) : __( 'Off', 'trafficflow-redirects' ) )
 		);
 	}
 

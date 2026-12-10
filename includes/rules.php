@@ -71,12 +71,14 @@ function trafficflow_redirects_clean_path( string $value, array $own_hosts, bool
 			return $value;
 		}
 		$value = '' === $url[2] ? '/' : $url[2];
-	} elseif ( preg_match( '#^([^/?\#]+)(.*)$#', $value, $url ) && trafficflow_redirects_is_domain( $url[1] ) ) {
-		// Pasted without https://, such as www.example.ch/old-page.
-		if ( ! in_array( (string) preg_replace( '/^www\.|:\d+$/', '', strtolower( $url[1] ) ), $own_hosts, true ) ) {
+	} elseif ( preg_match( '#^([^/?\#]+)(.*)$#', $value, $url ) ) {
+		// Pasted without https://, such as www.example.ch/old-page. An own host counts also without a dot, such as localhost.
+		$own = in_array( (string) preg_replace( '/^www\.|:\d+$/', '', strtolower( $url[1] ) ), $own_hosts, true );
+		if ( $own ) {
+			$value = '' === $url[2] ? '/' : $url[2];
+		} elseif ( trafficflow_redirects_is_domain( $url[1] ) ) {
 			return 'https://' . $value;
 		}
-		$value = '' === $url[2] ? '/' : $url[2];
 	}
 
 	$rest  = '';

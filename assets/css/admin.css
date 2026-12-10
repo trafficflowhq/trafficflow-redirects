@@ -306,3 +306,8 @@
 .trafficflow-redirects-test-result code {
 	word-break: break-all;
 }
+
+/* The word On or Off beside the switch, from CSS so it stays out of the accessible name. */
+.trafficflow-redirects-switch-text::before {
+	content: attr(data-text);
+}

@@ -21,3 +21,4 @@ vendor/
 # Tools
 .phpunit.cache/
 /dist/
+.wp-env.override.json
