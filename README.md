@@ -15,7 +15,7 @@ Plugin folder, text domain and release zip: `trafficflow-redirects`.
 - **Exact paths and regular expressions:** a regex target may use back-references such as `$1`.
 - **410 Gone:** leave the target empty and choose `410`.
 - **Query string kept:** a redirect keeps the request's query string, such as `utm_*` or `gclid`, unless the target has one of its own. A site turns this off with `add_filter( 'trafficflow_redirects_keep_query', '__return_false' );`.
-- **Admin page:** `Tools` → `Redirects` lists the rules one line each: search, sort by every column, filter by state, status and type, switch a rule on or off, and Enable, Disable or Delete many at once. «Add redirect» and «Edit» open a compact panel above the list.
+- **Admin page:** `Tools` → `Redirects` (administrators, or the capability a site names) lists the rules one line each: search, sort by every column, filter by state, status and type, switch a rule on or off, and Enable, Disable or Delete many at once. «Add redirect» and «Edit» open a compact panel above the list.
 - **Checks before saving:** the form refuses rules that cannot work (loops, invalid patterns, a `?` in the source, the homepage, another domain, a path that a rule already redirects) and warns about risky ones (chains, a target that answers 404, 410 or a redirect, a source that hides a published page), with «Save anyway».
 - **Pasted URLs:** a full URL of the site becomes its path; umlauts and encoded paths match either way.
 - **Last used:** each rule notes the day it last redirected a visitor, at most one write per rule and day. Page cache hits are not counted.
@@ -24,6 +24,14 @@ Plugin folder, text domain and release zip: `trafficflow-redirects`.
 - **Languages:** English, German (`de_DE`, `de_CH`).
 
 The rules live in the option `trafficflow_redirects`, so each site keeps its own list. Every redirect the plugin sends carries the header `X-TrafficFlow-Redirect` (`redirect`, or `gone` for a 410).
+
+### Who manages redirects
+
+Only users with `manage_options` open `Tools` → `Redirects`. A site lets another capability manage them:
+
+```php
+add_filter( 'trafficflow_redirects_capability', fn () => 'manage_seo' );
+```
 
 ### Several domains
 
