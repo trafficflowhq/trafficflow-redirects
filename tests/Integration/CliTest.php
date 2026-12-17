@@ -73,14 +73,14 @@ it(
 );
 
 it(
-	'imports only with --go, and skips a path a rule already redirects',
+	'previews an import with --dry-run, and skips a path a rule already redirects',
 	function () {
-		$dry = tfi_wp( 'tf', 'redirects', 'import', TFI_IMPORT );
+		$dry = tfi_wp( 'tf', 'redirects', 'import', TFI_IMPORT, '--dry-run' );
 		expect( $dry['out'] )->toContain( 'Dry run, nothing saved: 2 to add, 1 to skip.' )
 			->and( $dry['out'] )->toContain( 'Rule #1 already redirects this path.' )
 			->and( tfi_stored() )->toHaveCount( 4 );
 
-		$go = tfi_wp( 'tf', 'redirects', 'import', TFI_IMPORT, '--go' );
+		$go = tfi_wp( 'tf', 'redirects', 'import', TFI_IMPORT );
 		expect( $go['out'] )->toContain( 'Success: Added 2 rules, skipped 1.' );
 
 		$rules = tfi_stored();
@@ -133,13 +133,13 @@ it(
 );
 
 it(
-	'fixes chains only with --go, and then finds no problem',
+	'previews fixes with --dry-run, fixes chains, and then finds no problem',
 	function () {
-		$dry = tfi_wp( 'tf', 'redirects', 'fix' );
+		$dry = tfi_wp( 'tf', 'redirects', 'fix', '--dry-run' );
 		expect( $dry['out'] )->toContain( 'Dry run, nothing saved: 2 changes, 0 to fix by hand.' )
 			->and( tfi_stored()[2]['target'] )->toBe( '/b/' );
 
-		$go = tfi_wp( 'tf', 'redirects', 'fix', '--go' );
+		$go = tfi_wp( 'tf', 'redirects', 'fix' );
 		expect( $go['out'] )->toContain( 'Success: Saved 2 changes, 0 to fix by hand.' )
 			->and( tfi_stored()[2]['target'] )->toBe( '/kontakt/' )
 			->and( tfi_stored()[3]['target'] )->toBe( '/kontakt/' )
@@ -158,7 +158,7 @@ it(
 			]
 		);
 
-		$go = tfi_wp( 'tf', 'redirects', 'fix', '--go', '--format=csv' );
+		$go = tfi_wp( 'tf', 'redirects', 'fix', '--format=csv' );
 		expect( $go['out'] )->toContain( 'Rule #3 already redirects /alt/. Delete this rule.' )
 			->and( tfi_stored()[1]['source'] )->toBe( '/zz-joomla/' )
 			->and( tfi_stored()[2]['source'] )->toBe( '/alt/?Itemid=6' )
@@ -167,14 +167,14 @@ it(
 );
 
 it(
-	'deletes rules by ID only with --go, and names an unknown ID',
+	'deletes rules by ID with --yes, previews them with --dry-run, and names an unknown ID',
 	function () {
-		$dry = tfi_wp( 'tf', 'redirects', 'delete', '2', '9' );
+		$dry = tfi_wp( 'tf', 'redirects', 'delete', '2', '9', '--dry-run' );
 		expect( $dry['err'] )->toContain( 'No rule with ID 9.' )
 			->and( $dry['out'] )->toContain( 'Dry run, nothing deleted: 1 rule.' )
 			->and( tfi_stored() )->toHaveCount( 4 );
 
-		$go = tfi_wp( 'tf', 'redirects', 'delete', '2', '--go' );
+		$go = tfi_wp( 'tf', 'redirects', 'delete', '2', '--yes' );
 		expect( $go['out'] )->toContain( 'Success: Deleted 1 rule.' )
 			->and( array_keys( tfi_stored() ) )->toBe( [ 1, 3, 4 ] );
 	}
@@ -183,13 +183,13 @@ it(
 it(
 	'refuses to delete unused rules while «Last used» has counted too few days',
 	function () {
-		$refused = tfi_wp( 'tf', 'redirects', 'delete', '--unused=90', '--go' );
+		$refused = tfi_wp( 'tf', 'redirects', 'delete', '--unused=90', '--yes' );
 		expect( $refused['code'] )->not->toBe( 0 )
 			->and( $refused['err'] )->toContain( '«Last used» has not counted any visit yet' )
 			->and( tfi_stored() )->toHaveCount( 4 );
 
 		tfi_wp( 'option', 'update', 'trafficflow_redirects_last_used', json_encode( [ 'since' => gmdate( 'Y-m-d', strtotime( '-10 days' ) ), 'rules' => [] ] ), '--format=json' );
-		$young = tfi_wp( 'tf', 'redirects', 'delete', '--unused=90', '--go' );
+		$young = tfi_wp( 'tf', 'redirects', 'delete', '--unused=90', '--yes' );
 		expect( $young['code'] )->not->toBe( 0 )
 			->and( $young['err'] )->toContain( 'Wait until it has counted 90 days.' )
 			->and( tfi_stored() )->toHaveCount( 4 );
@@ -207,11 +207,11 @@ it(
 
 		expect( tfi_wp( 'tf', 'redirects', 'list', '--unused=90', '--format=ids' )['out'] )->toBe( '4 3 2' );
 
-		$dry = tfi_wp( 'tf', 'redirects', 'delete', '--unused=90' );
+		$dry = tfi_wp( 'tf', 'redirects', 'delete', '--unused=90', '--dry-run' );
 		expect( $dry['out'] )->toContain( 'Dry run, nothing deleted: 3 rules.' )
 			->and( tfi_stored() )->toHaveCount( 4 );
 
-		$go = tfi_wp( 'tf', 'redirects', 'delete', '--unused=90', '--go' );
+		$go = tfi_wp( 'tf', 'redirects', 'delete', '--unused=90', '--yes' );
 		expect( $go['out'] )->toContain( 'Success: Deleted 3 rules.' )
 			->and( array_keys( tfi_stored() ) )->toBe( [ 1 ] );
 	}

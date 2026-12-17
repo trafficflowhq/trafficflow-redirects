@@ -240,7 +240,7 @@ class TrafficFlow_Redirects_CLI {
 	}
 
 	/**
-	 * Adds rules from a file. Shows what would happen; saves only with --go.
+	 * Adds rules from a file.
 	 *
 	 * Every row is cleaned and checked like the form on Tools → Redirects. A row whose path a rule already redirects
 	 * is skipped: an import never changes or replaces a stored rule. The column id of an export is ignored; new
@@ -252,8 +252,8 @@ class TrafficFlow_Redirects_CLI {
 	 * : JSON from export, or CSV with a header row: source, target, status (default 301), regex (default 0),
 	 * enabled (default 1). Use - for standard input.
 	 *
-	 * [--go]
-	 * : Save the rules marked «add».
+	 * [--dry-run]
+	 * : Show what would happen; save nothing.
 	 *
 	 * [--format=<format>]
 	 * : Format of the report.
@@ -267,8 +267,8 @@ class TrafficFlow_Redirects_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
+	 *     wp tf redirects import redirects.csv --dry-run
 	 *     wp tf redirects import redirects.csv
-	 *     wp tf redirects import redirects.csv --go
 	 *
 	 * @param string[]              $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Options.
@@ -294,9 +294,9 @@ class TrafficFlow_Redirects_CLI {
 		}
 
 		$skipped = count( $plan['report'] ) - $plan['added'];
-		if ( ! WP_CLI\Utils\get_flag_value( $assoc_args, 'go', false ) ) {
+		if ( WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false ) ) {
 			/* translators: 1: rules to add, 2: rows to skip. */
-			WP_CLI::log( sprintf( __( 'Dry run, nothing saved: %1$d to add, %2$d to skip. Run again with --go to add them.', 'trafficflow-redirects' ), $plan['added'], $skipped ) );
+			WP_CLI::log( sprintf( __( 'Dry run, nothing saved: %1$d to add, %2$d to skip.', 'trafficflow-redirects' ), $plan['added'], $skipped ) );
 			return;
 		}
 		if ( ! $plan['added'] ) {
@@ -402,7 +402,6 @@ class TrafficFlow_Redirects_CLI {
 
 	/**
 	 * Repairs what needs no choice: a source with ? or # becomes its path, a chain points straight at its end.
-	 * Shows what would change; saves only with --go.
 	 *
 	 * Nothing is deleted. Loops, chains that end in a 410, and a source whose path another rule redirects are
 	 * listed as «skip»: choose a target or delete the rule by hand. A target keeps the parameters a visitor would
@@ -410,8 +409,8 @@ class TrafficFlow_Redirects_CLI {
 	 *
 	 * ## OPTIONS
 	 *
-	 * [--go]
-	 * : Save the changes.
+	 * [--dry-run]
+	 * : Show what would change; save nothing.
 	 *
 	 * [--format=<format>]
 	 * : Format of the report.
@@ -425,8 +424,8 @@ class TrafficFlow_Redirects_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
+	 *     wp tf redirects fix --dry-run
 	 *     wp tf redirects fix
-	 *     wp tf redirects fix --go
 	 *
 	 * @param string[]              $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Options.
@@ -443,9 +442,9 @@ class TrafficFlow_Redirects_CLI {
 
 		self::show( $assoc_args['format'] ?? 'table', $plan['report'], [ 'id', 'source', 'change', 'from', 'to', 'detail' ] );
 		$skipped = count( $plan['report'] ) - $plan['changed'];
-		if ( ! WP_CLI\Utils\get_flag_value( $assoc_args, 'go', false ) ) {
+		if ( WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false ) ) {
 			/* translators: 1: changes, 2: rules to fix by hand. */
-			WP_CLI::log( sprintf( __( 'Dry run, nothing saved: %1$d changes, %2$d to fix by hand. Run again with --go to save the changes.', 'trafficflow-redirects' ), $plan['changed'], $skipped ) );
+			WP_CLI::log( sprintf( __( 'Dry run, nothing saved: %1$d changes, %2$d to fix by hand.', 'trafficflow-redirects' ), $plan['changed'], $skipped ) );
 			return;
 		}
 		if ( ! $plan['changed'] ) {
@@ -461,7 +460,7 @@ class TrafficFlow_Redirects_CLI {
 	}
 
 	/**
-	 * Deletes rules by ID, or the rules no visitor used for some days. Shows them first; deletes only with --go.
+	 * Deletes rules by ID, or the rules no visitor used for some days. Lists them and asks before it deletes.
 	 *
 	 * Their source paths then answer like any other address of the site, often with «Page not found». Keep an
 	 * export as a backup: wp tf redirects export > redirects.json
@@ -475,8 +474,11 @@ class TrafficFlow_Redirects_CLI {
 	 * : Instead of IDs: the rules that redirected no visitor for this many days. Refused while «Last used» has
 	 * counted for fewer days. Rules added in that time are kept.
 	 *
-	 * [--go]
-	 * : Delete the rules.
+	 * [--dry-run]
+	 * : List the rules; delete nothing.
+	 *
+	 * [--yes]
+	 * : Delete without asking.
 	 *
 	 * [--format=<format>]
 	 * : Format of the list.
@@ -491,8 +493,8 @@ class TrafficFlow_Redirects_CLI {
 	 * ## EXAMPLES
 	 *
 	 *     wp tf redirects delete 12 15
-	 *     wp tf redirects delete --unused=90
-	 *     wp tf redirects delete --unused=90 --go
+	 *     wp tf redirects delete --unused=90 --dry-run
+	 *     wp tf redirects delete --unused=90 --yes
 	 *
 	 * @param string[]              $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Options.
@@ -540,11 +542,14 @@ class TrafficFlow_Redirects_CLI {
 		}
 		self::show( $assoc_args['format'] ?? 'table', $items, [ 'id', 'source', 'target', 'status', 'last_used' ] );
 
-		if ( ! WP_CLI\Utils\get_flag_value( $assoc_args, 'go', false ) ) {
+		if ( WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false ) ) {
 			/* translators: %d: number of rules. */
-			WP_CLI::log( sprintf( _n( 'Dry run, nothing deleted: %d rule. Run again with --go to delete it.', 'Dry run, nothing deleted: %d rules. Run again with --go to delete them.', count( $ids ), 'trafficflow-redirects' ), count( $ids ) ) );
+			WP_CLI::log( sprintf( _n( 'Dry run, nothing deleted: %d rule.', 'Dry run, nothing deleted: %d rules.', count( $ids ), 'trafficflow-redirects' ), count( $ids ) ) );
 			return;
 		}
+
+		/* translators: %d: number of rules. */
+		WP_CLI::confirm( sprintf( _n( 'Delete %d rule?', 'Delete %d rules?', count( $ids ), 'trafficflow-redirects' ), count( $ids ) ), $assoc_args );
 
 		$data          = trafficflow_redirects_data();
 		$data['rules'] = trafficflow_redirects_bulk_apply( $data['rules'], $ids, 'delete' );

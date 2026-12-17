@@ -72,20 +72,20 @@ wp tf redirects check
 wp tf redirects check --targets --format=csv > problems.csv
 ```
 
-Repair what needs no choice: a source with `?` or `#` becomes its path, and a chain points straight at its end, keeping the query string a visitor arrives with. Nothing is deleted. Loops, chains that end in a 410, and a `?` source whose path another rule redirects are listed as `skip` for a person to decide. Redirects WordPress makes on its own are not followed: a chain whose end is a missing or moved page points at that end, as visitors land there today. Set the right target of such an end rule first, then run `fix`. Without `--go` it only shows what it would do:
+Repair what needs no choice: a source with `?` or `#` becomes its path, and a chain points straight at its end, keeping the query string a visitor arrives with. Nothing is deleted. Loops, chains that end in a 410, and a `?` source whose path another rule redirects are listed as `skip` for a person to decide. Redirects WordPress makes on its own are not followed: a chain whose end is a missing or moved page points at that end, as visitors land there today. Set the right target of such an end rule first, then run `fix`. With `--dry-run` it only shows what it would do:
+
+```bash
+wp tf redirects fix --dry-run
+```
 
 ```bash
 wp tf redirects fix
 ```
 
-```bash
-wp tf redirects fix --go
-```
-
-Delete rules by ID. Without `--go` it only lists them:
+Delete rules by ID. It lists them and asks before it deletes; `--yes` skips the question, `--dry-run` only lists them:
 
 ```bash
-wp tf redirects delete 12 15 --go
+wp tf redirects delete 12 15
 ```
 
 List or delete the rules no visitor used for 90 days. «Last used» counts from the first visit it noted (the date under the list), so `delete --unused` refuses while it has counted fewer days than asked; `list --unused` only warns. Rules added in that time are kept (rules saved since 2.4.0 store the day they were added). Take an export first:
@@ -99,7 +99,7 @@ wp tf redirects list --unused=90
 ```
 
 ```bash
-wp tf redirects delete --unused=90 --go
+wp tf redirects delete --unused=90
 ```
 
 Export all rules, as JSON (every detail) or CSV:
@@ -112,14 +112,14 @@ wp tf redirects export > redirects.json
 wp tf redirects export --format=csv > redirects.csv
 ```
 
-Import rules from the JSON of an export or from CSV with a header row (`source`, `target`, `status`, `regex`, `enabled`). Without `--go` it only shows what it would do:
+Import rules from the JSON of an export or from CSV with a header row (`source`, `target`, `status`, `regex`, `enabled`). With `--dry-run` it only shows what it would do:
 
 ```bash
-wp tf redirects import redirects.csv
+wp tf redirects import redirects.csv --dry-run
 ```
 
 ```bash
-wp tf redirects import redirects.csv --go
+wp tf redirects import redirects.csv
 ```
 
 Each row is cleaned and checked like the admin form. A row whose path a rule already redirects is skipped: an import never changes a stored rule.
