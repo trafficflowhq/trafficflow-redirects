@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-CLI: wp trafficflow-redirects list|export|import|check|fix|delete.
+ * WP-CLI: wp tf redirects list|export|import|check|fix|delete.
  *
  * @package TrafficFlowRedirects
  */
@@ -159,9 +159,9 @@ class TrafficFlow_Redirects_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp trafficflow-redirects list --status=410
-	 *     wp trafficflow-redirects list --orderby=last_used --format=csv
-	 *     wp trafficflow-redirects list --unused=90
+	 *     wp tf redirects list --status=410
+	 *     wp tf redirects list --orderby=last_used --format=csv
+	 *     wp tf redirects list --unused=90
 	 *
 	 * @subcommand list
 	 *
@@ -219,8 +219,8 @@ class TrafficFlow_Redirects_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp trafficflow-redirects export > redirects.json
-	 *     wp trafficflow-redirects export --format=csv > redirects.csv
+	 *     wp tf redirects export > redirects.json
+	 *     wp tf redirects export --format=csv > redirects.csv
 	 *
 	 * @param string[]              $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Options.
@@ -267,8 +267,8 @@ class TrafficFlow_Redirects_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp trafficflow-redirects import redirects.csv
-	 *     wp trafficflow-redirects import redirects.csv --go
+	 *     wp tf redirects import redirects.csv
+	 *     wp tf redirects import redirects.csv --go
 	 *
 	 * @param string[]              $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Options.
@@ -339,9 +339,9 @@ class TrafficFlow_Redirects_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp trafficflow-redirects check
-	 *     wp trafficflow-redirects check --problem=loop
-	 *     wp trafficflow-redirects check --targets --format=csv > problems.csv
+	 *     wp tf redirects check
+	 *     wp tf redirects check --problem=loop
+	 *     wp tf redirects check --targets --format=csv > problems.csv
 	 *
 	 * @param string[]              $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Options.
@@ -425,8 +425,8 @@ class TrafficFlow_Redirects_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp trafficflow-redirects fix
-	 *     wp trafficflow-redirects fix --go
+	 *     wp tf redirects fix
+	 *     wp tf redirects fix --go
 	 *
 	 * @param string[]              $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Options.
@@ -464,7 +464,7 @@ class TrafficFlow_Redirects_CLI {
 	 * Deletes rules by ID, or the rules no visitor used for some days. Shows them first; deletes only with --go.
 	 *
 	 * Their source paths then answer like any other address of the site, often with «Page not found». Keep an
-	 * export as a backup: wp trafficflow-redirects export > redirects.json
+	 * export as a backup: wp tf redirects export > redirects.json
 	 *
 	 * ## OPTIONS
 	 *
@@ -490,9 +490,9 @@ class TrafficFlow_Redirects_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp trafficflow-redirects delete 12 15
-	 *     wp trafficflow-redirects delete --unused=90
-	 *     wp trafficflow-redirects delete --unused=90 --go
+	 *     wp tf redirects delete 12 15
+	 *     wp tf redirects delete --unused=90
+	 *     wp tf redirects delete --unused=90 --go
 	 *
 	 * @param string[]              $args       Positional arguments.
 	 * @param array<string, string> $assoc_args Options.
@@ -555,4 +555,4 @@ class TrafficFlow_Redirects_CLI {
 	}
 }
 
-WP_CLI::add_command( 'trafficflow-redirects', 'TrafficFlow_Redirects_CLI' );
+WP_CLI::add_command( 'tf redirects', 'TrafficFlow_Redirects_CLI' );

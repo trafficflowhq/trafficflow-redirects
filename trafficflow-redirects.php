@@ -57,6 +57,10 @@ function trafficflow_redirects_load_textdomain() {
 }
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	if ( ! class_exists( 'TrafficFlow_CLI_Namespace' ) ) {
+		require_once __DIR__ . '/includes/class-trafficflow-cli-namespace.php';
+		WP_CLI::add_command( 'tf', 'TrafficFlow_CLI_Namespace' );
+	}
 	require_once __DIR__ . '/includes/class-trafficflow-redirects-cli.php';
 }
 
