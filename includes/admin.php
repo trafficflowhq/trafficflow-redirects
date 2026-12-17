@@ -30,6 +30,7 @@ const TRAFFICFLOW_REDIRECTS_COUNT_ARG = 'trafficflow_redirects_count';
 add_action( 'admin_menu', 'trafficflow_redirects_admin_menu' );
 add_action( 'admin_enqueue_scripts', 'trafficflow_redirects_enqueue' );
 add_filter( 'removable_query_args', 'trafficflow_redirects_removable_query_args' );
+add_filter( 'set_screen_option_' . TRAFFICFLOW_REDIRECTS_PER_PAGE_OPTION, 'trafficflow_redirects_save_per_page', 10, 3 );
 
 /**
  * Add Tools → Redirects and handle its actions before the page is drawn.
@@ -41,6 +42,66 @@ function trafficflow_redirects_admin_menu() {
 	if ( $hook ) {
 		add_action( 'load-' . $hook, 'trafficflow_redirects_load_page' );
 	}
+}
+
+/**
+ * The column names of the list.
+ *
+ * @return array<string, string>
+ */
+function trafficflow_redirects_column_labels(): array {
+	return [
+		'cb'        => '<input type="checkbox">',
+		'source'    => __( 'Source', 'trafficflow-redirects' ),
+		'target'    => __( 'Target', 'trafficflow-redirects' ),
+		'status'    => __( 'Status', 'trafficflow-redirects' ),
+		'type'      => __( 'Type', 'trafficflow-redirects' ),
+		'last_used' => __( 'Last used', 'trafficflow-redirects' ),
+		'active'    => __( 'Active', 'trafficflow-redirects' ),
+	];
+}
+
+/**
+ * The columns Screen Options lists to show or hide.
+ *
+ * @return array<string, string>
+ */
+function trafficflow_redirects_screen_columns(): array {
+	return array_intersect_key( trafficflow_redirects_column_labels(), array_flip( trafficflow_redirects_optional_columns() ) );
+}
+
+/**
+ * Screen Options of Tools → Redirects: the columns to show and the rules per page.
+ *
+ * @return void
+ */
+function trafficflow_redirects_screen_options(): void {
+	add_screen_option(
+		'per_page',
+		[
+			'label'   => __( 'Redirects per page', 'trafficflow-redirects' ),
+			'default' => TRAFFICFLOW_REDIRECTS_PER_PAGE,
+			'option'  => TRAFFICFLOW_REDIRECTS_PER_PAGE_OPTION,
+		]
+	);
+
+	$screen = get_current_screen();
+	if ( $screen ) {
+		add_filter( 'manage_' . $screen->id . '_columns', 'trafficflow_redirects_screen_columns' );
+	}
+}
+
+/**
+ * Save the rules per page from Screen Options, or keep the saved number when the typed one is not valid.
+ *
+ * @param mixed  $keep   What WordPress saves without this filter: false, so nothing.
+ * @param string $option Name of the user option.
+ * @param mixed  $value  Typed value.
+ * @return mixed
+ */
+function trafficflow_redirects_save_per_page( $keep, $option, $value ) {
+	$number = trafficflow_redirects_per_page( $value );
+	return null === $number ? $keep : $number;
 }
 
 /**
@@ -67,6 +128,8 @@ function trafficflow_redirects_load_page() {
 	if ( ! current_user_can( trafficflow_redirects_capability() ) ) {
 		return;
 	}
+
+	trafficflow_redirects_screen_options();
 
 	$result = trafficflow_redirects_handle_actions();
 	if ( '' === $result['notice'] ) {

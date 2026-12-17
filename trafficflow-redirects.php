@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TrafficFlow Redirects
  * Description: Lightweight, path-based 301/302/410 redirect manager with an admin UI. Host-agnostic — rules match on the request path, so they apply to every domain served by this install. Keeps the query string of the request, such as campaign parameters.
- * Version: 2.2.0
+ * Version: 2.3.0
  * Author: TrafficFlow GmbH
  * Author URI: https://trafficflow.ch/
  * License: GPL-2.0-or-later
@@ -17,6 +17,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const TRAFFICFLOW_REDIRECTS_OPTION   = 'trafficflow_redirects';
 const TRAFFICFLOW_REDIRECTS_PER_PAGE = 50;
+
+/**
+ * User option with the rules per page a user chose in Screen Options.
+ */
+const TRAFFICFLOW_REDIRECTS_PER_PAGE_OPTION = 'trafficflow_redirects_per_page';
 
 /**
  * Option with the last day each rule redirected a visitor; apart from the rules, so a visit never rewrites them.

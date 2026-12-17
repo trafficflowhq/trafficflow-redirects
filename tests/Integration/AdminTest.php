@@ -235,3 +235,47 @@ it(
 		expect( $text )->toContain( 'Weiterleitung hinzufügen' );
 	}
 );
+
+it(
+	'saves the rules per page of Screen Options per user and hides the columns a user unticked',
+	function () {
+		$page = tfi_admin()['body'];
+		expect( $page )->toContain( 'id="last_used-hide"' )
+			->and( $page )->not->toContain( 'id="source-hide"' );
+
+		$apply = static function ( string $value ) use ( $page ): array {
+			return tfi_admin(
+				'',
+				[
+					'screenoptionnonce'    => tfi_field( $page, 'screenoptionnonce' ),
+					'wp_screen_options'    => [
+						'option' => 'trafficflow_redirects_per_page',
+						'value'  => $value,
+					],
+					'screen-options-apply' => 'Apply',
+				]
+			);
+		};
+		$rows = static function (): int {
+			return (int) preg_match_all( '/id="cb-select-\d+"/', tfi_admin()['body'] );
+		};
+
+		try {
+			expect( $apply( '2' )['status'] )->toBe( 302 )
+				->and( $rows() )->toBe( 2 );
+
+			$apply( '0' );
+			expect( $rows() )->toBe( 2 );
+
+			tfi_wp( 'user', 'meta', 'update', 'admin', 'managetools_page_trafficflow-redirectscolumnshidden', '["last_used","source"]', '--format=json' );
+			$list = tfi_admin()['body'];
+			expect( $list )->toMatch( '/<th[^>]*id="last_used"[^>]*class="[^"]*\bhidden\b/' )
+				->and( $list )->not->toMatch( '/<th[^>]*id="source"[^>]*class="[^"]*\bhidden\b/' );
+		} finally {
+			tfi_wp( 'user', 'meta', 'delete', 'admin', 'trafficflow_redirects_per_page' );
+			tfi_wp( 'user', 'meta', 'delete', 'admin', 'managetools_page_trafficflow-redirectscolumnshidden' );
+		}
+
+		expect( $rows() )->toBe( 4 );
+	}
+);

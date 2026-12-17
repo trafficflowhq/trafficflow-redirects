@@ -195,6 +195,46 @@ test.describe( 'List', () => {
 		);
 	} );
 
+	test( 'hides a column and sets the rules per page in Screen Options', async ( {
+		page,
+	} ) => {
+		await page.goto( PAGE );
+		await page.getByRole( 'button', { name: 'Screen Options' } ).click();
+		await expect(
+			page.getByRole( 'checkbox', { name: 'Source', exact: true } )
+		).toHaveCount( 0 );
+
+		const saved = page.waitForResponse( ( r ) =>
+			r.url().includes( 'admin-ajax.php' )
+		);
+		await page.getByRole( 'checkbox', { name: 'Last used' } ).uncheck();
+		await saved;
+		await expect(
+			page.locator( 'thead th.column-last_used' )
+		).toBeHidden();
+
+		await page.getByLabel( 'Redirects per page' ).fill( '2' );
+		await page.locator( '#screen-options-apply' ).click();
+		await expect( page.locator( 'tbody tr' ) ).toHaveCount( 2 );
+		await expect(
+			page.locator( 'thead th.column-last_used' )
+		).toBeHidden();
+		await expect( page.locator( 'thead th.column-source' ) ).toBeVisible();
+
+		await page.getByRole( 'button', { name: 'Screen Options' } ).click();
+		const restored = page.waitForResponse( ( r ) =>
+			r.url().includes( 'admin-ajax.php' )
+		);
+		await page.getByRole( 'checkbox', { name: 'Last used' } ).check();
+		await restored;
+		await page.getByLabel( 'Redirects per page' ).fill( '50' );
+		await page.locator( '#screen-options-apply' ).click();
+		await expect( page.locator( 'tbody tr' ) ).toHaveCount( 4 );
+		await expect(
+			page.locator( 'thead th.column-last_used' )
+		).toBeVisible();
+	} );
+
 	test( 'switches a rule off and on', async ( { page } ) => {
 		await page.goto( PAGE );
 		const toggle = page.getByRole( 'button', { name: 'Active: /alt/' } );
