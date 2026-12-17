@@ -162,7 +162,7 @@ it(
 		expect( $go['out'] )->toContain( 'Rule #3 already redirects /alt/. Delete this rule.' )
 			->and( tfi_stored()[1]['source'] )->toBe( '/zz-joomla/' )
 			->and( tfi_stored()[2]['source'] )->toBe( '/alt/?Itemid=6' )
-			->and( tfi_request( TFI_SITE . '/zz-joomla/?Itemid=5' )['headers']['location'] ?? '' )->toBe( TFI_SITE . '/kontakt/?Itemid=5' );
+			->and( tfi_request( TFI_SITE . '/zz-joomla/?Itemid=5' )['headers']['location'] ?? '' )->toBe( '/kontakt/?Itemid=5' );
 	}
 );
 
