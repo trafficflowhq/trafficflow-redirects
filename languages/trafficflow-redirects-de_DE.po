@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: TrafficFlow Redirects 2.2.0\n"
+"Project-Id-Version: TrafficFlow Redirects 2.3.0\n"
 "Language: de_DE\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -266,6 +266,9 @@ msgstr "Typ"
 
 msgid "Last used"
 msgstr "Zuletzt genutzt"
+
+msgid "Redirects per page"
+msgstr "Weiterleitungen pro Seite"
 
 msgid "Enable"
 msgstr "Einschalten"

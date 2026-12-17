@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Rules one line each, 50 per page, with Edit and Delete under the source.
+ * Rules one line each, as many per page as Screen Options say (20 by default), with Edit and Delete under the source.
  */
 class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 
@@ -161,15 +161,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 * @return array<string, string>
 	 */
 	public function get_columns() {
-		return [
-			'cb'        => '<input type="checkbox">',
-			'source'    => __( 'Source', 'trafficflow-redirects' ),
-			'target'    => __( 'Target', 'trafficflow-redirects' ),
-			'status'    => __( 'Status', 'trafficflow-redirects' ),
-			'type'      => __( 'Type', 'trafficflow-redirects' ),
-			'last_used' => __( 'Last used', 'trafficflow-redirects' ),
-			'active'    => __( 'Active', 'trafficflow-redirects' ),
-		];
+		return trafficflow_redirects_column_labels();
 	}
 
 	/**
@@ -238,18 +230,19 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 * @return void
 	 */
 	public function prepare_items() {
-		$this->_column_headers = [ $this->get_columns(), [], $this->get_sortable_columns(), 'source' ];
+		$this->_column_headers = [ $this->get_columns(), trafficflow_redirects_hidden_columns( get_hidden_columns( $this->screen ) ), $this->get_sortable_columns(), 'source' ];
 
-		$total = count( $this->rules );
+		$per_page = $this->get_items_per_page( TRAFFICFLOW_REDIRECTS_PER_PAGE_OPTION, TRAFFICFLOW_REDIRECTS_PER_PAGE );
+		$total    = count( $this->rules );
 		$this->set_pagination_args(
 			[
 				'total_items' => $total,
-				'per_page'    => TRAFFICFLOW_REDIRECTS_PER_PAGE,
-				'total_pages' => (int) ceil( $total / TRAFFICFLOW_REDIRECTS_PER_PAGE ),
+				'per_page'    => $per_page,
+				'total_pages' => (int) ceil( $total / $per_page ),
 			]
 		);
 
-		$this->items = array_slice( $this->rules, ( $this->get_pagenum() - 1 ) * TRAFFICFLOW_REDIRECTS_PER_PAGE, TRAFFICFLOW_REDIRECTS_PER_PAGE );
+		$this->items = array_slice( $this->rules, ( $this->get_pagenum() - 1 ) * $per_page, $per_page );
 	}
 
 	/**

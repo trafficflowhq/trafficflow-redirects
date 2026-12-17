@@ -451,6 +451,45 @@ function trafficflow_redirects_fingerprint( array $rule ): string {
 }
 
 /**
+ * Rules per page a user typed in Screen Options: a whole number from 1 to 999, as in WordPress's own lists.
+ *
+ * @param mixed $value Typed value.
+ * @return int|null The number, or null to keep the saved one.
+ */
+function trafficflow_redirects_per_page( $value ): ?int {
+	if ( ! is_scalar( $value ) || ! preg_match( '/^\s*\d+\s*$/', (string) $value ) ) {
+		return null;
+	}
+	$number = (int) $value;
+	if ( $number < 1 || $number > 999 ) {
+		return null;
+	}
+	return $number;
+}
+
+/**
+ * Columns Screen Options can hide. The checkbox and Source always show: Source holds the row actions.
+ *
+ * @return list<string>
+ */
+function trafficflow_redirects_optional_columns(): array {
+	return [ 'target', 'status', 'type', 'last_used', 'active' ];
+}
+
+/**
+ * The hidden columns WordPress stored for a user, limited to the columns that may be hidden.
+ *
+ * @param mixed $hidden Stored column keys.
+ * @return list<string>
+ */
+function trafficflow_redirects_hidden_columns( $hidden ): array {
+	if ( ! is_array( $hidden ) ) {
+		return [];
+	}
+	return array_values( array_intersect( trafficflow_redirects_optional_columns(), $hidden ) );
+}
+
+/**
  * Columns the list can be sorted by, with the value each rule is sorted on.
  *
  * @return array<string, callable> Column key → function that gets a rule and returns a string or number.

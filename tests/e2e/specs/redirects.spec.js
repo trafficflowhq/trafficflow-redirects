@@ -158,7 +158,7 @@ test.describe( 'Add and edit', () => {
 			.getByRole( 'textbox', { name: 'Target', exact: true } )
 			.fill( '/product/emu-oel/' );
 		await page
-			.getByLabel( 'Status', { exact: true } )
+			.getByRole( 'combobox', { name: 'Status', exact: true } )
 			.selectOption( '302' );
 		await page.getByRole( 'button', { name: 'Update redirect' } ).click();
 
@@ -193,6 +193,46 @@ test.describe( 'List', () => {
 		await expect( page.locator( 'tbody tr' ) ).toContainText(
 			'/produkt/emu-%C3%B6l'
 		);
+	} );
+
+	test( 'hides a column and sets the rules per page in Screen Options', async ( {
+		page,
+	} ) => {
+		await page.goto( PAGE );
+		await page.getByRole( 'button', { name: 'Screen Options' } ).click();
+		await expect(
+			page.getByRole( 'checkbox', { name: 'Source', exact: true } )
+		).toHaveCount( 0 );
+
+		const saved = page.waitForResponse( ( r ) =>
+			r.request().postData()?.includes( 'action=hidden-columns' )
+		);
+		await page.getByRole( 'checkbox', { name: 'Last used' } ).uncheck();
+		await saved;
+		await expect(
+			page.locator( 'thead th.column-last_used' )
+		).toBeHidden();
+
+		await page.getByLabel( 'Redirects per page' ).fill( '2' );
+		await page.locator( '#screen-options-apply' ).click();
+		await expect( page.locator( 'tbody tr' ) ).toHaveCount( 2 );
+		await expect(
+			page.locator( 'thead th.column-last_used' )
+		).toBeHidden();
+		await expect( page.locator( 'thead th.column-source' ) ).toBeVisible();
+
+		await page.getByRole( 'button', { name: 'Screen Options' } ).click();
+		const restored = page.waitForResponse( ( r ) =>
+			r.request().postData()?.includes( 'action=hidden-columns' )
+		);
+		await page.getByRole( 'checkbox', { name: 'Last used' } ).check();
+		await restored;
+		await page.getByLabel( 'Redirects per page' ).fill( '20' );
+		await page.locator( '#screen-options-apply' ).click();
+		await expect( page.locator( 'tbody tr' ) ).toHaveCount( 4 );
+		await expect(
+			page.locator( 'thead th.column-last_used' )
+		).toBeVisible();
 	} );
 
 	test( 'switches a rule off and on', async ( { page } ) => {
