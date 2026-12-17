@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 const TRAFFICFLOW_REDIRECTS_OPTION   = 'trafficflow_redirects';
-const TRAFFICFLOW_REDIRECTS_PER_PAGE = 50;
+const TRAFFICFLOW_REDIRECTS_PER_PAGE = 20;
 
 /**
  * User option with the rules per page a user chose in Screen Options.

@@ -241,7 +241,8 @@ it(
 	function () {
 		$page = tfi_admin()['body'];
 		expect( $page )->toContain( 'id="last_used-hide"' )
-			->and( $page )->not->toContain( 'id="source-hide"' );
+			->and( $page )->not->toContain( 'id="source-hide"' )
+			->and( $page )->toMatch( '/id="trafficflow_redirects_per_page"[^>]*value="20"/' );
 
 		$apply = static function ( string $value ) use ( $page ): array {
 			return tfi_admin(

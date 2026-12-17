@@ -227,7 +227,7 @@ test.describe( 'List', () => {
 		);
 		await page.getByRole( 'checkbox', { name: 'Last used' } ).check();
 		await restored;
-		await page.getByLabel( 'Redirects per page' ).fill( '50' );
+		await page.getByLabel( 'Redirects per page' ).fill( '20' );
 		await page.locator( '#screen-options-apply' ).click();
 		await expect( page.locator( 'tbody tr' ) ).toHaveCount( 4 );
 		await expect(

@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Rules one line each, as many per page as Screen Options say (50 by default), with Edit and Delete under the source.
+ * Rules one line each, as many per page as Screen Options say (20 by default), with Edit and Delete under the source.
  */
 class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 
