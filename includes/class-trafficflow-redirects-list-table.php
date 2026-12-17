@@ -41,14 +41,22 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	private array $counts;
 
 	/**
+	 * For how many days «Last used» has counted visits.
+	 *
+	 * @var int
+	 */
+	private int $counted;
+
+	/**
 	 * A table of rules.
 	 *
 	 * @param list<array<string, mixed>>                                                         $rules   The rules to show, each with its ID.
 	 * @param int                                                                                $current ID of the rule to highlight; 0 for none.
 	 * @param array<string, string|int>                                                          $args    List state.
 	 * @param array{view: array<string, int>, status: array<int, int>, type: array<string, int>} $counts  Rules per view, status and type.
+	 * @param int                                                                                $counted For how many days «Last used» has counted visits.
 	 */
-	public function __construct( array $rules, int $current, array $args, array $counts ) {
+	public function __construct( array $rules, int $current, array $args, array $counts, int $counted = 0 ) {
 		parent::__construct(
 			[
 				'singular' => 'redirect',
@@ -61,6 +69,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 		$this->current = $current;
 		$this->args    = $args;
 		$this->counts  = $counts;
+		$this->counted = $counted;
 	}
 
 	/**
@@ -69,7 +78,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 * @return bool
 	 */
 	private function filtered(): bool {
-		return [] !== array_intersect_key( $this->args, array_flip( [ 's', 'view', 'status', 'type' ] ) );
+		return [] !== array_intersect_key( $this->args, array_flip( [ 's', 'view', 'status', 'type', 'unused' ] ) );
 	}
 
 	/**
@@ -78,11 +87,11 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	 * @return string
 	 */
 	private function clear_url(): string {
-		return trafficflow_redirects_list_url( array_fill_keys( [ 's', 'view', 'status', 'type', 'paged' ], false ) );
+		return trafficflow_redirects_list_url( array_fill_keys( [ 's', 'view', 'status', 'type', 'unused', 'paged' ], false ) );
 	}
 
 	/**
-	 * All | Active | Disabled, each with its count.
+	 * All | Active | Disabled | Problems, each with its count.
 	 *
 	 * @return array<string, string>
 	 */
@@ -92,6 +101,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 			'all'      => _x( 'All', 'redirects', 'trafficflow-redirects' ),
 			'active'   => __( 'Active', 'trafficflow-redirects' ),
 			'disabled' => __( 'Disabled', 'trafficflow-redirects' ),
+			'problems' => __( 'Problems', 'trafficflow-redirects' ),
 		];
 
 		$links = [];
@@ -111,7 +121,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	}
 
 	/**
-	 * Status and type filters, «Clear filters» and «X of Y», above the list.
+	 * Status, type and «Not used for» filters, «Clear filters» and «X of Y», above the list.
 	 *
 	 * @param string $which top or bottom.
 	 * @return void
@@ -123,6 +133,7 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 
 		$status = (string) ( $this->args['status'] ?? '' );
 		$type   = (string) ( $this->args['type'] ?? '' );
+		$unused = (int) ( $this->args['unused'] ?? 0 );
 
 		echo '<div class="alignleft actions">';
 		echo '<label for="trafficflow-redirects-filter-status" class="screen-reader-text">' . esc_html__( 'Filter by status', 'trafficflow-redirects' ) . '</label>';
@@ -140,6 +151,13 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 			printf( '<option value="%s"%s>%s (%d)</option>', esc_attr( $key ), selected( $type, $key, false ), esc_html( $label ), (int) $this->counts['type'][ $key ] );
 		}
 		echo '</select>';
+		echo '<label for="trafficflow-redirects-filter-unused" class="screen-reader-text">' . esc_html__( 'Filter by last use', 'trafficflow-redirects' ) . '</label>';
+		echo '<select name="unused" id="trafficflow-redirects-filter-unused"><option value="">' . esc_html__( 'Any last use', 'trafficflow-redirects' ) . '</option>';
+		foreach ( trafficflow_redirects_unused_periods() as $days ) {
+			/* translators: %d: number of days. */
+			printf( '<option value="%1$d"%2$s>%3$s</option>', (int) $days, selected( $unused, $days, false ), esc_html( sprintf( __( 'Not used for %d days', 'trafficflow-redirects' ), $days ) ) );
+		}
+		echo '</select>';
 		submit_button( __( 'Filter', 'trafficflow-redirects' ), '', 'filter_action', false, [ 'id' => 'trafficflow-redirects-filter-submit' ] );
 		if ( $this->filtered() ) {
 			printf( ' <a class="trafficflow-redirects-clear" href="%s">%s</a>', esc_url( $this->clear_url() ), esc_html__( 'Clear filters', 'trafficflow-redirects' ) );
@@ -147,12 +165,29 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 		echo '</div>';
 
 		if ( $this->filtered() ) {
-			printf(
-				'<p class="trafficflow-redirects-shown">%s</p>',
+			$shown = sprintf(
 				/* translators: 1: redirects shown, 2: all redirects. */
-				esc_html( sprintf( __( '%1$d of %2$d redirects', 'trafficflow-redirects' ), count( $this->rules ), (int) $this->counts['view']['all'] ) )
+				__( '%1$d of %2$d redirects', 'trafficflow-redirects' ),
+				count( $this->rules ),
+				(int) $this->counts['view']['all']
 			);
-		}
+			if ( $unused && 0 === $this->counted ) {
+				$shown .= ' ' . __( '«Last used» has not counted any visit yet: some of these rules may still be in use.', 'trafficflow-redirects' );
+			} elseif ( $unused > $this->counted ) {
+				$shown .= ' ' . sprintf(
+					/* translators: 1: days counted, 2: days of the filter. */
+					_n(
+						'«Last used» has counted visits for %1$d day only, not %2$d: some of these rules may still be in use.',
+						'«Last used» has counted visits for %1$d days only, not %2$d: some of these rules may still be in use.',
+						$this->counted,
+						'trafficflow-redirects'
+					),
+					$this->counted,
+					$unused
+				);
+			}
+			printf( '<p class="trafficflow-redirects-shown">%s</p>', esc_html( $shown ) );
+		}//end if
 	}
 
 	/**
@@ -298,14 +333,16 @@ class TrafficFlow_Redirects_List_Table extends WP_List_Table {
 	}
 
 	/**
-	 * The source, and for the highlighted row a hint for screen readers.
+	 * The source, the problem the check finds, and for the highlighted row a hint for screen readers.
 	 *
 	 * @param array<string, mixed> $item The rule.
 	 * @return string
 	 */
 	protected function column_source( $item ) {
-		$hint = (int) $item['id'] === $this->current ? '<span class="screen-reader-text"> ' . esc_html__( '(highlighted)', 'trafficflow-redirects' ) . '</span>' : '';
-		return $this->path( (string) $item['source'] ) . $hint;
+		$hint    = (int) $item['id'] === $this->current ? '<span class="screen-reader-text"> ' . esc_html__( '(highlighted)', 'trafficflow-redirects' ) . '</span>' : '';
+		$problem = (string) ( $item['problem'] ?? '' );
+		$problem = '' === $problem ? '' : ' <span class="trafficflow-redirects-problem">' . esc_html( $problem ) . '</span>';
+		return $this->path( (string) $item['source'] ) . $hint . $problem;
 	}
 
 	/**

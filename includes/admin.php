@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Query arguments of the list that survive an action: search, filters, sorting and page.
  */
-const TRAFFICFLOW_REDIRECTS_LIST_ARGS = [ 's', 'paged', 'orderby', 'order', 'view', 'status', 'type' ];
+const TRAFFICFLOW_REDIRECTS_LIST_ARGS = [ 's', 'paged', 'orderby', 'order', 'view', 'status', 'type', 'unused' ];
 
 /**
  * Query argument that names the notice to show after an action.
@@ -167,6 +167,8 @@ function trafficflow_redirects_list_args( $query ) {
 			$value = $value > 1 ? $value : '';
 		} elseif ( 's' === $name ) {
 			$value = trafficflow_redirects_clean_input( $raw );
+		} elseif ( 'unused' === $name ) {
+			$value = in_array( absint( $raw ), trafficflow_redirects_unused_periods(), true ) ? absint( $raw ) : '';
 		} else {
 			$value = sanitize_key( $raw );
 		}
@@ -304,13 +306,18 @@ function trafficflow_redirects_has_content( $path ) {
  * Text of a notice named in the URL after an action.
  *
  * @param string $code  added, updated, deleted, enabled, disabled, a bulk_ code, or a reason nothing happened.
- * @param int    $count Rules a bulk action changed.
+ * @param int    $count Rules a bulk action changed, or after added and updated the other rules pointed at the new
+ *                      target.
  * @return string Empty for an unknown code.
  */
 function trafficflow_redirects_notice_text( $code, $count = 0 ) {
+	$retargeted = $count
+		/* translators: %d: number of redirects. */
+		? ' ' . sprintf( _n( '%d other redirect now points straight to its target.', '%d other redirects now point straight to its target.', $count, 'trafficflow-redirects' ), $count )
+		: '';
 	$texts = [
-		'added'         => __( 'Redirect added.', 'trafficflow-redirects' ),
-		'updated'       => __( 'Redirect updated.', 'trafficflow-redirects' ),
+		'added'         => __( 'Redirect added.', 'trafficflow-redirects' ) . $retargeted,
+		'updated'       => __( 'Redirect updated.', 'trafficflow-redirects' ) . $retargeted,
 		'deleted'       => __( 'Redirect deleted.', 'trafficflow-redirects' ),
 		'enabled'       => __( 'Redirect switched on.', 'trafficflow-redirects' ),
 		'disabled'      => __( 'Redirect switched off.', 'trafficflow-redirects' ),
@@ -365,11 +372,8 @@ function trafficflow_redirects_admin_page() {
 	}
 
 	$data  = trafficflow_redirects_data();
-	$rules = $data['rules'];
 	$used  = trafficflow_redirects_used_shape( get_option( TRAFFICFLOW_REDIRECTS_USED_OPTION ) );
-	foreach ( $rules as $id => $rule ) {
-		$rules[ $id ]['last_used'] = $used['rules'][ $id ] ?? '';
-	}
+	$rules = trafficflow_redirects_annotate( $data['rules'], $used );
 	$form  = trafficflow_redirects_form_state();
 	$saved = $rules[ absint( trafficflow_redirects_query_var( TRAFFICFLOW_REDIRECTS_RULE_ARG ) ) ] ?? null;
 
@@ -391,11 +395,13 @@ function trafficflow_redirects_admin_page() {
 
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list state, sanitized in trafficflow_redirects_list_args().
 	$args  = trafficflow_redirects_list_args( $_GET );
+	$today = wp_date( 'Y-m-d' );
 	$table = new TrafficFlow_Redirects_List_Table(
-		trafficflow_redirects_list_rules( $rules, $args ),
+		trafficflow_redirects_list_rules( $rules, $args + [ 'today' => $today ] ),
 		$edit_id ? $edit_id : (int) ( $saved['id'] ?? 0 ),
 		$args,
-		trafficflow_redirects_list_counts( $rules )
+		trafficflow_redirects_list_counts( $rules ),
+		trafficflow_redirects_counted_days( $used, $today )
 	);
 	$table->prepare_items();
 
@@ -539,7 +545,13 @@ function trafficflow_redirects_render_panel( $form, $rule, $edit_id ) {
 	if ( $errors || $warnings ) {
 		echo '<div id="trafficflow-redirects-messages">';
 		trafficflow_redirects_render_messages( $errors, 'error', __( 'Nothing was saved.', 'trafficflow-redirects' ) );
-		trafficflow_redirects_render_messages( $warnings, 'warning', __( 'Check before saving. The rule is not saved yet: change it, or choose «Save anyway».', 'trafficflow-redirects' ) );
+		trafficflow_redirects_render_messages(
+			$warnings,
+			'warning',
+			is_array( $form ) && ! empty( $form['inbound'] )
+				? __( 'Check before saving. The rule is not saved yet: change it, or choose «Save and update» or «Save anyway».', 'trafficflow-redirects' )
+				: __( 'Check before saving. The rule is not saved yet: change it, or choose «Save anyway».', 'trafficflow-redirects' )
+		);
 		echo '</div>';
 	}
 
@@ -555,6 +567,15 @@ function trafficflow_redirects_render_panel( $form, $rule, $edit_id ) {
 	printf( '<a class="trafficflow-redirects-cancel" href="%s">%s</a>', esc_url( trafficflow_redirects_list_url() ), esc_html__( 'Cancel', 'trafficflow-redirects' ) );
 	// The primary button comes first: the first submit button is the one Enter presses, never «Save anyway».
 	printf( '<button type="submit" class="button button-primary">%s</button>', esc_html( $edit_id ? __( 'Update redirect', 'trafficflow-redirects' ) : __( 'Add redirect', 'trafficflow-redirects' ) ) );
+	$inbound = is_array( $form ) ? (int) ( $form['inbound'] ?? 0 ) : 0;
+	if ( $warnings && $inbound ) {
+		printf(
+			'<button type="submit" class="button" name="update_inbound" value="%s">%s</button>',
+			esc_attr( (string) $form['fingerprint'] ),
+			/* translators: %d: number of other rules. */
+			esc_html( sprintf( _n( 'Save and update %d rule', 'Save and update %d rules', $inbound, 'trafficflow-redirects' ), $inbound ) )
+		);
+	}
 	if ( $warnings ) {
 		printf(
 			'<button type="submit" class="button" name="confirm" value="%s">%s</button>',
@@ -764,6 +785,40 @@ function trafficflow_redirects_status_labels() {
 }
 
 /**
+ * Names of the problems the check finds, for the list.
+ *
+ * @return array<string, string>
+ */
+function trafficflow_redirects_problem_labels() {
+	return [
+		'loop'           => __( 'Loop', 'trafficflow-redirects' ),
+		'chain'          => __( 'Chain', 'trafficflow-redirects' ),
+		'never matches'  => __( 'Never matches', 'trafficflow-redirects' ),
+		'broken pattern' => __( 'Broken pattern', 'trafficflow-redirects' ),
+	];
+}
+
+/**
+ * The stored rules with their last used day and the problem the check finds, for the list.
+ *
+ * @param array<int, array<string, mixed>> $rules Stored rules, keyed by ID.
+ * @param mixed                            $used  The stored last used option.
+ * @return array<int, array<string, mixed>>
+ */
+function trafficflow_redirects_annotate( $rules, $used ) {
+	$used   = trafficflow_redirects_used_shape( $used );
+	$labels = trafficflow_redirects_problem_labels();
+	foreach ( $rules as $id => $rule ) {
+		$rules[ $id ]['last_used'] = $used['rules'][ $id ] ?? '';
+		$rules[ $id ]['problem']   = '';
+	}
+	foreach ( trafficflow_redirects_audit( $rules ) as $problem ) {
+		$rules[ $problem['id'] ]['problem'] = ( $labels[ $problem['problem'] ] ?? $problem['problem'] ) . ': ' . $problem['detail'];
+	}
+	return $rules;
+}
+
+/**
  * Handle add/update/delete POST + GET actions.
  *
  * @return array{notice:string,rule:int,count:int,form:array<string,mixed>|null,delete:list<int>} The notice code, the saved rule's ID and
@@ -833,7 +888,9 @@ function trafficflow_redirects_handle_actions() {
 				],
 			] + $none;
 		}
-		$confirmed = isset( $_POST['confirm'] ) && hash_equals( trafficflow_redirects_fingerprint( $rule ), sanitize_key( wp_unslash( $_POST['confirm'] ) ) );
+		$fingerprint = trafficflow_redirects_fingerprint( $rule );
+		$retarget    = isset( $_POST['update_inbound'] ) && hash_equals( $fingerprint, sanitize_key( wp_unslash( $_POST['update_inbound'] ) ) );
+		$confirmed   = $retarget || ( isset( $_POST['confirm'] ) && hash_equals( $fingerprint, sanitize_key( wp_unslash( $_POST['confirm'] ) ) ) );
 		if ( ! $confirmed ) {
 			$warnings = trafficflow_redirects_warnings( $rule, $data['rules'], $id, 'trafficflow_redirects_target_status', 'trafficflow_redirects_has_content' );
 			if ( $warnings ) {
@@ -841,25 +898,38 @@ function trafficflow_redirects_handle_actions() {
 					'form' => $rule + [
 						'id'          => $id,
 						'warnings'    => $warnings,
-						'fingerprint' => trafficflow_redirects_fingerprint( $rule ),
+						'fingerprint' => $fingerprint,
+						'inbound'     => count( trafficflow_redirects_inbound( $rule, $data['rules'], $id ) ),
 					],
 				] + $none;
 			}
 		}
+		$inbound = $retarget ? trafficflow_redirects_inbound( $rule, $data['rules'], $id ) : [];
 		if ( $id ) {
-			$rule['id']           = $id;
+			$rule['id'] = $id;
+			if ( isset( $data['rules'][ $id ]['created'] ) ) {
+				$rule['created'] = $data['rules'][ $id ]['created'];
+			}
 			$data['rules'][ $id ] = $rule;
 			$code                 = 'updated';
 		} else {
 			$rule['id']                        = $data['next_id'];
+			$rule['created']                   = wp_date( 'Y-m-d' );
 			$data['rules'][ $data['next_id'] ] = $rule;
 			++$data['next_id'];
 			$code = 'added';
+		}
+		$updated = [];
+		if ( $inbound ) {
+			$result        = trafficflow_redirects_retarget( $data['rules'], $inbound, $rule['target'] );
+			$data['rules'] = $result['rules'];
+			$updated       = $result['updated'];
 		}
 		trafficflow_redirects_save( $data );
 		return [
 			'notice' => $code,
 			'rule'   => (int) $rule['id'],
+			'count'  => count( $updated ),
 		] + $none;
 	}//end if
 

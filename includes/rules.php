@@ -407,6 +407,23 @@ function trafficflow_redirects_warnings( array $rule, array $rules, int $id, cal
 		$warnings[] = sprintf( /* translators: %s: path. */ __( 'A published page lives at %s. The redirect will hide it.', 'trafficflow-redirects' ), $source );
 	}
 
+	$inbound = trafficflow_redirects_inbound( $rule, $rules, $id );
+	if ( $inbound ) {
+		$warnings[] = sprintf(
+			/* translators: 1: number of rules, 2: rule IDs, such as 4, #9, 3: source path, 4: target. */
+			_n(
+				'%1$d rule (#%2$s) redirects to %3$s, so it becomes a chain. «Save and update» points it straight to %4$s.',
+				'%1$d rules (#%2$s) redirect to %3$s, so they become chains. «Save and update» points them straight to %4$s.',
+				count( $inbound ),
+				'trafficflow-redirects'
+			),
+			count( $inbound ),
+			implode( ', #', $inbound ),
+			$source,
+			$target
+		);
+	}
+
 	$target_path = 410 === (int) $rule['status'] ? null : trafficflow_redirects_target_path( $target );
 	if ( null === $target_path || ( $regex && false !== strpos( $target, '$' ) ) ) {
 		return $warnings;
@@ -438,6 +455,146 @@ function trafficflow_redirects_warnings( array $rule, array $rules, int $id, cal
 	}
 
 	return $warnings;
+}
+
+/**
+ * The path part of a source: everything before a ? or #. A request path never contains them.
+ *
+ * @param string $source Rule source.
+ * @return string
+ */
+function trafficflow_redirects_source_path( string $source ): string {
+	return substr( $source, 0, strcspn( $source, '?#' ) );
+}
+
+/**
+ * The switched-on rules that redirect to the source of a rule, so they would become chains when it is saved.
+ *
+ * Only for a path rule that redirects: a pattern can catch many paths, and a 410 needs a new target chosen by hand.
+ *
+ * @param array<string, mixed>             $rule  The rule to save.
+ * @param array<int, array<string, mixed>> $rules The stored rules, keyed by ID.
+ * @param int                              $id    ID of the rule being edited; 0 for a new rule.
+ * @return list<int> IDs, lowest first.
+ */
+function trafficflow_redirects_inbound( array $rule, array $rules, int $id ): array {
+	if ( ! empty( $rule['regex'] ) || 410 === (int) $rule['status'] ) {
+		return [];
+	}
+
+	$key = trafficflow_redirects_path_key( (string) $rule['source'] );
+	$ids = [];
+	foreach ( $rules as $other_id => $other ) {
+		if ( (int) $other_id === $id || ( isset( $other['enabled'] ) && ! $other['enabled'] ) || 410 === (int) $other['status'] ) {
+			continue;
+		}
+		$target = (string) $other['target'];
+		if ( ! empty( $other['regex'] ) && false !== strpos( $target, '$' ) ) {
+			continue;
+		}
+		$path = trafficflow_redirects_target_path( $target );
+		if ( null !== $path && trafficflow_redirects_path_key( $path ) === $key ) {
+			$ids[] = (int) $other_id;
+		}
+	}
+	sort( $ids );
+	return $ids;
+}
+
+/**
+ * Point rules straight at a new target, each keeping the query string of its old target.
+ *
+ * A rule is left as it is when the new target would make it fail a check, for example a loop back to its own source.
+ *
+ * @param array<int, array<string, mixed>> $rules  Stored rules, keyed by ID.
+ * @param int[]                            $ids    IDs from trafficflow_redirects_inbound().
+ * @param string                           $target The new target.
+ * @return array{rules: array<int, array<string, mixed>>, updated: list<int>}
+ */
+function trafficflow_redirects_retarget( array $rules, array $ids, string $target ): array {
+	$updated = [];
+	foreach ( $ids as $id ) {
+		if ( ! isset( $rules[ $id ] ) ) {
+			continue;
+		}
+		$rule           = $rules[ $id ];
+		$rule['target'] = trafficflow_redirects_with_query( $target, (string) wp_parse_url( (string) $rule['target'], PHP_URL_QUERY ) );
+		if ( $rule['target'] === $rules[ $id ]['target'] || trafficflow_redirects_errors( $rule, $rules, (int) $id ) ) {
+			continue;
+		}
+		$rules[ $id ] = $rule;
+		$updated[]    = (int) $id;
+	}
+	return [
+		'rules'   => $rules,
+		'updated' => $updated,
+	];
+}
+
+/**
+ * Whole days from one day to another, both as Y-m-d.
+ *
+ * @param string $from The earlier day.
+ * @param string $to   The later day.
+ * @return int|null Null when a day is not valid.
+ */
+function trafficflow_redirects_days_between( string $from, string $to ): ?int {
+	$utc  = new DateTimeZone( 'UTC' );
+	$then = DateTimeImmutable::createFromFormat( '!Y-m-d', $from, $utc );
+	$now  = DateTimeImmutable::createFromFormat( '!Y-m-d', $to, $utc );
+	if ( false === $then || false === $now ) {
+		return null;
+	}
+	return (int) floor( ( $now->getTimestamp() - $then->getTimestamp() ) / 86400 );
+}
+
+/**
+ * Whether a rule redirected no visitor for some days: never used, or last used that many days ago or longer.
+ *
+ * A rule added in that time is never unused: it may simply have had no visitor yet.
+ *
+ * @param array<string, mixed> $rule  A stored rule with last_used (Y-m-d or empty) and, since 2.4.0, created.
+ * @param int                  $days  Number of days.
+ * @param string               $today Today, as Y-m-d.
+ * @return bool
+ */
+function trafficflow_redirects_is_unused( array $rule, int $days, string $today ): bool {
+	$created = (string) ( $rule['created'] ?? '' );
+	if ( '' !== $created ) {
+		$age = trafficflow_redirects_days_between( $created, $today );
+		if ( null === $age || $age < $days ) {
+			return false;
+		}
+	}
+
+	$last = (string) ( $rule['last_used'] ?? '' );
+	if ( '' === $last ) {
+		return true;
+	}
+	$idle = trafficflow_redirects_days_between( $last, $today );
+	return null !== $idle && $idle >= $days;
+}
+
+/**
+ * For how many days «Last used» has counted visits.
+ *
+ * @param mixed  $used  The stored option.
+ * @param string $today Today, as Y-m-d.
+ * @return int 0 when it has not started.
+ */
+function trafficflow_redirects_counted_days( $used, string $today ): int {
+	$since = trafficflow_redirects_used_shape( $used )['since'];
+	$days  = '' === $since ? null : trafficflow_redirects_days_between( $since, $today );
+	return null === $days ? 0 : max( 0, $days );
+}
+
+/**
+ * The «Not used for» periods of the list filter and the CLI, in days.
+ *
+ * @return list<int>
+ */
+function trafficflow_redirects_unused_periods(): array {
+	return [ 30, 90, 180, 365 ];
 }
 
 /**
@@ -518,11 +675,12 @@ function trafficflow_redirects_sort_keys(): array {
 }
 
 /**
- * Whether a rule passes the filters of the list: view (active, disabled), status (301 …), type (path, regex) and
- * the search text in source or target.
+ * Whether a rule passes the filters of the list: view (active, disabled, problems), status (301 …), type (path,
+ * regex), not used for some days, and the search text in source or target.
  *
- * @param array<string, mixed>      $rule A stored rule.
- * @param array<string, string|int> $args List state from trafficflow_redirects_list_args().
+ * @param array<string, mixed>      $rule A stored rule, with problem (empty for none), last_used and created.
+ * @param array<string, string|int> $args List state from trafficflow_redirects_list_args(), with today (Y-m-d) for
+ *                                        the unused filter.
  * @return bool
  */
 function trafficflow_redirects_list_keeps( array $rule, array $args ): bool {
@@ -532,7 +690,11 @@ function trafficflow_redirects_list_keeps( array $rule, array $args ): bool {
 	$type   = (string) ( $args['type'] ?? '' );
 	$search = (string) ( $args['s'] ?? '' );
 
-	if ( ( 'active' === $view && ! $active ) || ( 'disabled' === $view && $active ) ) {
+	if ( ( 'active' === $view && ! $active ) || ( 'disabled' === $view && $active ) || ( 'problems' === $view && empty( $rule['problem'] ) ) ) {
+		return false;
+	}
+	$unused = (int) ( $args['unused'] ?? 0 );
+	if ( $unused > 0 && ! trafficflow_redirects_is_unused( $rule, $unused, (string) ( $args['today'] ?? gmdate( 'Y-m-d' ) ) ) ) {
 		return false;
 	}
 	if ( '' !== $status && (int) $status !== (int) $rule['status'] ) {
@@ -548,7 +710,7 @@ function trafficflow_redirects_list_keeps( array $rule, array $args ): bool {
 /**
  * How many rules each view, status and type has, for the links and dropdowns above the list.
  *
- * @param array<int, array<string, mixed>> $rules Stored rules.
+ * @param array<int, array<string, mixed>> $rules Stored rules, with problem (empty for none).
  * @return array{view: array<string, int>, status: array<int, int>, type: array<string, int>}
  */
 function trafficflow_redirects_list_counts( array $rules ): array {
@@ -557,6 +719,7 @@ function trafficflow_redirects_list_counts( array $rules ): array {
 			'all'      => count( $rules ),
 			'active'   => 0,
 			'disabled' => 0,
+			'problems' => 0,
 		],
 		'status' => array_fill_keys( TRAFFICFLOW_REDIRECTS_STATUSES, 0 ),
 		'type'   => [
@@ -566,6 +729,9 @@ function trafficflow_redirects_list_counts( array $rules ): array {
 	];
 	foreach ( $rules as $rule ) {
 		++$counts['view'][ ! isset( $rule['enabled'] ) || $rule['enabled'] ? 'active' : 'disabled' ];
+		if ( ! empty( $rule['problem'] ) ) {
+			++$counts['view']['problems'];
+		}
 		++$counts['type'][ empty( $rule['regex'] ) ? 'path' : 'regex' ];
 		if ( isset( $counts['status'][ (int) $rule['status'] ] ) ) {
 			++$counts['status'][ (int) $rule['status'] ];

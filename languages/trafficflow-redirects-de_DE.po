@@ -422,9 +422,6 @@ msgstr "Keine Regel."
 msgid "The pattern is not valid, so the rule never runs."
 msgstr "Das Muster ist ungültig, die Regel greift deshalb nie."
 
-msgid "The source contains ? or #, a request path never does. Remove everything from the ? or # on."
-msgstr "Die Quelle enthält ? oder #, ein Anfragepfad nie. Alles ab ? oder # entfernen."
-
 msgid "Rule #%d redirects the same path and wins."
 msgstr "Regel #%d leitet denselben Pfad weiter und gewinnt."
 
@@ -436,3 +433,127 @@ msgstr "%1$d Weiterleitungen hintereinander (%2$s). Diese Regel auf %3$s richten
 
 msgid "a target, or make it 410 Gone"
 msgstr "ein Ziel richten oder 410 Entfernt wählen"
+
+msgid "%1$d address could not be checked: %2$s (answer %3$d). Behind a login or basic auth, run the check on the live site."
+msgid_plural "%1$d addresses could not be checked, for example %2$s (answer %3$d). Behind a login or basic auth, run the check on the live site."
+msgstr[0] "%1$d Adresse ließ sich nicht prüfen: %2$s (Antwort %3$d). Hinter einem Login oder Basic Auth die Prüfung auf der Live-Website ausführen."
+msgstr[1] "%1$d Adressen ließen sich nicht prüfen, zum Beispiel %2$s (Antwort %3$d). Hinter einem Login oder Basic Auth die Prüfung auf der Live-Website ausführen."
+
+msgid "%1$d redirects in a row (%2$s)."
+msgstr "%1$d Weiterleitungen hintereinander (%2$s)."
+
+msgid "%1$d rule (#%2$s) redirects to %3$s, so it becomes a chain. «Save and update» points it straight to %4$s."
+msgid_plural "%1$d rules (#%2$s) redirect to %3$s, so they become chains. «Save and update» points them straight to %4$s."
+msgstr[0] "%1$d Regel (#%2$s) leitet nach %3$s weiter und wird so zur Kette. „Speichern und anpassen“ richtet sie direkt auf %4$s."
+msgstr[1] "%1$d Regeln (#%2$s) leiten nach %3$s weiter und werden so zu Ketten. „Speichern und anpassen“ richtet sie direkt auf %4$s."
+
+msgid "%d other redirect now points straight to its target."
+msgid_plural "%d other redirects now point straight to its target."
+msgstr[0] "%d andere Weiterleitung zeigt jetzt direkt auf ihr Ziel."
+msgstr[1] "%d andere Weiterleitungen zeigen jetzt direkt auf ihr Ziel."
+
+msgid "--unused needs a number of days, for example --unused=90."
+msgstr "--unused braucht eine Anzahl Tage, zum Beispiel --unused=90."
+
+msgid "A source matches the path only."
+msgstr "Eine Quelle vergleicht nur den Pfad."
+
+msgid "Any last use"
+msgstr "Beliebige letzte Nutzung"
+
+msgid "Broken pattern"
+msgstr "Ungültiges Muster"
+
+msgid "Chain"
+msgstr "Kette"
+
+msgid "Check before saving. The rule is not saved yet: change it, or choose «Save and update» or «Save anyway»."
+msgstr "Vor dem Speichern prüfen. Die Regel ist noch nicht gespeichert: anpassen oder „Speichern und anpassen“ oder „Trotzdem speichern“ wählen."
+
+msgid "Deleted %d rule."
+msgid_plural "Deleted %d rules."
+msgstr[0] "%d Regel gelöscht."
+msgstr[1] "%d Regeln gelöscht."
+
+msgid "Dry run, nothing deleted: %d rule. Run again with --go to delete it."
+msgid_plural "Dry run, nothing deleted: %d rules. Run again with --go to delete them."
+msgstr[0] "Probelauf, nichts gelöscht: %d Regel. Mit --go erneut ausführen, um sie zu löschen."
+msgstr[1] "Probelauf, nichts gelöscht: %d Regeln. Mit --go erneut ausführen, um sie zu löschen."
+
+msgid "Dry run, nothing saved: %1$d changes, %2$d to fix by hand. Run again with --go to save the changes."
+msgstr "Probelauf, nichts gespeichert: %1$d Änderungen, %2$d von Hand zu lösen. Mit --go erneut ausführen, um die Änderungen zu speichern."
+
+msgid "Filter by last use"
+msgstr "Nach letzter Nutzung filtern"
+
+msgid "Loop"
+msgstr "Schleife"
+
+msgid "Name the IDs of the rules to delete, or use --unused=<days>."
+msgstr "Die IDs der zu löschenden Regeln nennen oder --unused=<Tage> verwenden."
+
+msgid "Never matches"
+msgstr "Greift nie"
+
+msgid "No rule to delete."
+msgstr "Keine Regel zu löschen."
+
+msgid "No rule with ID %s."
+msgstr "Keine Regel mit ID %s."
+
+msgid "Not used for %d days"
+msgstr "Seit %d Tagen nicht genutzt"
+
+msgid "Nothing changed, %d to fix by hand."
+msgstr "Nichts geändert, %d von Hand zu lösen."
+
+msgid "Nothing to fix in %d rules."
+msgstr "Nichts zu reparieren in %d Regeln."
+
+msgid "Problems"
+msgstr "Probleme"
+
+msgid "Rule #%1$d already redirects %2$s. Delete this rule."
+msgstr "Regel #%1$d leitet %2$s bereits weiter. Diese Regel löschen."
+
+msgid "Rule #%1$d at the end answers 410 Gone (%2$s). Choose a new target, or make this rule 410 Gone."
+msgstr "Regel #%1$d am Ende antwortet mit 410 Entfernt (%2$s). Ein neues Ziel wählen oder diese Regel auf 410 Entfernt stellen."
+
+msgid "Save and update %d rule"
+msgid_plural "Save and update %d rules"
+msgstr[0] "Speichern und %d Regel anpassen"
+msgstr[1] "Speichern und %d Regeln anpassen"
+
+msgid "Save the source as %s. Parameters in the visitor's link are passed on automatically."
+msgstr "Die Quelle als %s speichern. Parameter im Link der Besucher werden automatisch weitergegeben."
+
+msgid "Saved %1$d changes, %2$d to fix by hand."
+msgstr "%1$d Änderungen gespeichert, %2$d von Hand zu lösen."
+
+msgid "The homepage is never redirected. Delete this rule."
+msgstr "Die Startseite wird nie weitergeleitet. Diese Regel löschen."
+
+msgid "The site redirects %1$s to %2$s. Check that page, then point this rule at it."
+msgstr "Die Website leitet %1$s nach %2$s weiter. Diese Seite prüfen und die Regel dann direkt darauf richten."
+
+msgid "The source contains ? or #, a request path never does. %s"
+msgstr "Die Quelle enthält ? oder #, ein angefragter Pfad nie. %s"
+
+msgid "Visitors go round in circles: %s. Fix one of these rules by hand."
+msgstr "Besucher drehen sich im Kreis: %s. Eine dieser Regeln von Hand korrigieren."
+
+msgid "«Last used» counts visits since %1$s, %2$d day ago. A rule used before then looks unused. Wait until it has counted %3$d days."
+msgid_plural "«Last used» counts visits since %1$s, %2$d days ago. A rule used before then looks unused. Wait until it has counted %3$d days."
+msgstr[0] "„Zuletzt genutzt“ zählt Besuche seit dem %1$s, vor %2$d Tag. Eine Regel, die davor genutzt wurde, wirkt ungenutzt. Warten, bis %3$d Tage gezählt sind."
+msgstr[1] "„Zuletzt genutzt“ zählt Besuche seit dem %1$s, vor %2$d Tagen. Eine Regel, die davor genutzt wurde, wirkt ungenutzt. Warten, bis %3$d Tage gezählt sind."
+
+msgid "«Last used» has counted visits for %1$d day only, not %2$d: some of these rules may still be in use."
+msgid_plural "«Last used» has counted visits for %1$d days only, not %2$d: some of these rules may still be in use."
+msgstr[0] "„Zuletzt genutzt“ hat erst %1$d Tag gezählt, nicht %2$d: Einige dieser Regeln sind vielleicht noch in Gebrauch."
+msgstr[1] "„Zuletzt genutzt“ hat erst %1$d Tage gezählt, nicht %2$d: Einige dieser Regeln sind vielleicht noch in Gebrauch."
+
+msgid "«Last used» has not counted any visit yet, so every rule looks unused. Wait %d days."
+msgstr "„Zuletzt genutzt“ hat noch keinen Besuch gezählt, also wirkt jede Regel ungenutzt. %d Tage warten."
+
+msgid "«Last used» has not counted any visit yet: some of these rules may still be in use."
+msgstr "„Zuletzt genutzt“ hat noch keinen Besuch gezählt: Einige dieser Regeln sind vielleicht noch in Gebrauch."

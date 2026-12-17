@@ -280,3 +280,69 @@ it(
 		expect( $rows() )->toBe( 4 );
 	}
 );
+
+it(
+	'lists the rules with a problem in their own view, with the reason under the source',
+	function () {
+		tfi_rules(
+			[
+				[ 'source' => '/zz-a/', 'target' => '/zz-b/' ],
+				[ 'source' => '/zz-b/', 'target' => '/kontakt/' ],
+			]
+		);
+
+		$page = tfi_text( tfi_admin( '&view=problems' )['body'] );
+		expect( $page )->toContain( 'Problems (1)' )
+			->and( $page )->toContain( '/zz-a/ Chain: 2 redirects in a row (#1 → #2). Point this rule at /kontakt/.' )
+			->and( $page )->toContain( '1 of 2 redirects' );
+	}
+);
+
+it(
+	'filters the rules no visitor used for 90 days, and says when «Last used» has counted fewer days',
+	function () {
+		$used = [
+			'since' => gmdate( 'Y-m-d', strtotime( '-30 days' ) ),
+			'rules' => [ 1 => gmdate( 'Y-m-d', strtotime( '-1 day' ) ) ],
+		];
+		tfi_wp( 'option', 'update', 'trafficflow_redirects_last_used', json_encode( $used ), '--format=json' );
+
+		$body = tfi_admin( '&unused=90' )['body'];
+		$page = tfi_text( $body );
+		expect( $page )->toContain( '3 of 4 redirects' )
+			->and( $page )->toContain( '«Last used» has counted visits for 30 days only, not 90' )
+			->and( $body )->not->toContain( 'id="cb-select-1"' )
+			->and( $body )->toContain( 'id="cb-select-2"' );
+	}
+);
+
+it(
+	'offers to point the rules that would become chains at the new target, keeping their query string',
+	function () {
+		tfi_rules(
+			[
+				[ 'source' => '/zz-a1/', 'target' => '/zz-mitte/' ],
+				[ 'source' => '/zz-a2/', 'target' => '/zz-mitte/?utm_source=alt' ],
+			]
+		);
+
+		$fields = [
+			'source' => '/zz-mitte/',
+			'target' => '/kontakt/',
+		];
+		$warned = tfi_save( $fields );
+		expect( tfi_text( $warned['body'] ) )->toContain( '2 rules (#1, #2) redirect to /zz-mitte/, so they become chains.' )
+			->and( $warned['body'] )->toContain( 'Save and update 2 rules' )
+			->and( strpos( $warned['body'], 'button-primary' ) )->toBeLessThan( strpos( $warned['body'], 'name="update_inbound"' ) );
+
+		preg_match( '/name="update_inbound" value="([^"]+)"/', $warned['body'], $update );
+		$saved = tfi_save( $fields + [ 'update_inbound' => $update[1] ] );
+		expect( $saved['status'] )->toBe( 302 )
+			->and( tfi_text( tfi_follow( $saved )['body'] ) )->toContain( 'Redirect added. 2 other redirects now point straight to its target.' );
+
+		$rules = tfi_stored();
+		expect( $rules[1]['target'] )->toBe( '/kontakt/' )
+			->and( $rules[2]['target'] )->toBe( '/kontakt/?utm_source=alt' )
+			->and( $rules[3]['created'] )->toMatch( '/^\d{4}-\d{2}-\d{2}$/' );
+	}
+);
