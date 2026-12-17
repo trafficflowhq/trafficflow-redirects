@@ -34,7 +34,7 @@ Cleaning of typed paths and URLs, errors and warnings of the form, matching and 
 ### PHP integration
 
 - Front end (`FrontEndTest.php`): 301, 302, 307 and 410 with the header `X-TrafficFlow-Redirect` on both domains, trailing slash, the visitor's query string kept and the target's own one preferred, `$1`, switched-off rules, rules without the enabled flag, umlauts and encoded paths, the homepage never redirected, WooCommerce products in both Polylang languages, last used noted, both options without autoload.
-- Admin page (`AdminTest.php`): admins only (an editor gets 403), a pasted URL of either domain saved as a path, errors (query string, another domain, a path already redirected), warnings and «Save anyway» with the primary button first, the edit panel of a rule without the enabled flag, the switch, bulk enable, disable and delete with the confirm screen, search for `%C3%B6`, «Test a URL», German for a `de_DE` user.
+- Admin page (`AdminTest.php`): admins only (an editor gets 403), or the capability a site names, a pasted URL of either domain saved as a path, errors (query string, another domain, a path already redirected), warnings and «Save anyway» with the primary button first, the edit panel of a rule without the enabled flag, the switch, bulk enable, disable and delete with the confirm screen, search for `%C3%B6`, «Test a URL», German for a `de_DE` user.
 - WP-CLI (`CliTest.php`): `list` with search, filters and sorting, `export`, `import` dry run and `--go`, `check` with and without problems, its exit code.
 
 ### JS E2E

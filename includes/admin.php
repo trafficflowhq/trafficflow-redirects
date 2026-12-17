@@ -37,7 +37,7 @@ add_filter( 'removable_query_args', 'trafficflow_redirects_removable_query_args'
  * @return void
  */
 function trafficflow_redirects_admin_menu() {
-	$hook = add_management_page( __( 'Redirects', 'trafficflow-redirects' ), __( 'Redirects', 'trafficflow-redirects' ), 'manage_options', 'trafficflow-redirects', 'trafficflow_redirects_admin_page' );
+	$hook = add_management_page( __( 'Redirects', 'trafficflow-redirects' ), __( 'Redirects', 'trafficflow-redirects' ), trafficflow_redirects_capability(), 'trafficflow-redirects', 'trafficflow_redirects_admin_page' );
 	if ( $hook ) {
 		add_action( 'load-' . $hook, 'trafficflow_redirects_load_page' );
 	}
@@ -64,7 +64,7 @@ function trafficflow_redirects_removable_query_args( $args ) {
  * @return void
  */
 function trafficflow_redirects_load_page() {
-	if ( ! current_user_can( 'manage_options' ) ) {
+	if ( ! current_user_can( trafficflow_redirects_capability() ) ) {
 		return;
 	}
 
@@ -297,7 +297,7 @@ function trafficflow_redirects_query_var( $name ) {
  * @return void
  */
 function trafficflow_redirects_admin_page() {
-	if ( ! current_user_can( 'manage_options' ) ) {
+	if ( ! current_user_can( trafficflow_redirects_capability() ) ) {
 		return;
 	}
 

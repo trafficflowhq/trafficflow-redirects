@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TrafficFlow Redirects
  * Description: Lightweight, path-based 301/302/410 redirect manager with an admin UI. Host-agnostic — rules match on the request path, so they apply to every domain served by this install. Keeps the query string of the request, such as campaign parameters.
- * Version: 2.1.0
+ * Version: 2.2.0
  * Author: TrafficFlow GmbH
  * Author URI: https://trafficflow.ch/
  * License: GPL-2.0-or-later
@@ -203,4 +203,16 @@ function trafficflow_redirects_with_query( $target, $query ) {
 	}
 
 	return substr( $target, 0, $hash ) . '?' . $query . substr( $target, $hash );
+}
+
+/**
+ * The capability that opens Tools → Redirects. A site lets another role manage redirects with the filter
+ * trafficflow_redirects_capability; an empty or invalid value keeps manage_options.
+ *
+ * @return string
+ */
+function trafficflow_redirects_capability() {
+	$capability = apply_filters( 'trafficflow_redirects_capability', 'manage_options' );
+
+	return is_string( $capability ) && '' !== $capability ? $capability : 'manage_options';
 }

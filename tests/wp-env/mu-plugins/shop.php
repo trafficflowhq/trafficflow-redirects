@@ -138,3 +138,16 @@ function tf_test_set_rules( array $list ): array {
 
 	return [ 'ids' => array_keys( $rules ) ];
 }
+
+/**
+ * The capability the integration tests give Tools → Redirects, stored in the option tf_test_redirects_capability.
+ *
+ * @param string $capability Capability of the plugin.
+ * @return string
+ */
+function tf_test_redirects_capability( string $capability ): string {
+	$stored = get_option( 'tf_test_redirects_capability' );
+
+	return is_string( $stored ) && '' !== $stored ? $stored : $capability;
+}
+add_filter( 'trafficflow_redirects_capability', 'tf_test_redirects_capability' );

@@ -55,6 +55,23 @@ it(
 );
 
 it(
+	'opens the page to the role a site gives the capability',
+	function () {
+		tfi_wp( 'option', 'update', 'tf_test_redirects_capability', 'edit_others_pages' );
+
+		try {
+			$page = tfi_admin( '', [], 'editor' );
+			expect( $page['status'] )->toBe( 200 )
+				->and( tfi_text( $page['body'] ) )->toContain( '/alt/' );
+		} finally {
+			tfi_wp( 'option', 'delete', 'tf_test_redirects_capability' );
+		}
+
+		expect( tfi_admin( '', [], 'editor' )['status'] )->toBe( 403 );
+	}
+);
+
+it(
 	'saves a pasted full URL of either domain as a path, then sends the browser to the list',
 	function () {
 		$saved = tfi_save(
