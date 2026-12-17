@@ -52,74 +52,74 @@ add_filter(
 
 ## WP-CLI
 
-Every command explains its options with `wp help trafficflow-redirects <command>`.
+The commands live under `wp tf redirects`, in the `wp tf` namespace that every TrafficFlow plugin shares. Every command explains its options with `wp help tf redirects <command>`.
 
 List the rules, here the 410 rules as CSV:
 
 ```bash
-wp trafficflow-redirects list --status=410 --format=csv
+wp tf redirects list --status=410 --format=csv
 ```
 
 Find loops, chains, rules that never match and broken patterns. Exits with 1 when it finds one:
 
 ```bash
-wp trafficflow-redirects check
+wp tf redirects check
 ```
 
 `--targets` also asks the site for the address each rule ends at: `target missing` (no page, 404 or 410) or `target redirects` (WordPress sends it on, often to a guess in another language). It makes one request per address, so it takes about a minute for 1,000 rules. Behind a login or basic auth the site answers 401; the command then says how many addresses it could not check. Run it on the live site:
 
 ```bash
-wp trafficflow-redirects check --targets --format=csv > problems.csv
+wp tf redirects check --targets --format=csv > problems.csv
 ```
 
-Repair what needs no choice: a source with `?` or `#` becomes its path, and a chain points straight at its end, keeping the query string a visitor arrives with. Nothing is deleted. Loops, chains that end in a 410, and a `?` source whose path another rule redirects are listed as `skip` for a person to decide. Redirects WordPress makes on its own are not followed: a chain whose end is a missing or moved page points at that end, as visitors land there today. Set the right target of such an end rule first, then run `fix`. Without `--go` it only shows what it would do:
+Repair what needs no choice: a source with `?` or `#` becomes its path, and a chain points straight at its end, keeping the query string a visitor arrives with. Nothing is deleted. Loops, chains that end in a 410, and a `?` source whose path another rule redirects are listed as `skip` for a person to decide. Redirects WordPress makes on its own are not followed: a chain whose end is a missing or moved page points at that end, as visitors land there today. Set the right target of such an end rule first, then run `fix`. With `--dry-run` it only shows what it would do:
 
 ```bash
-wp trafficflow-redirects fix
+wp tf redirects fix --dry-run
 ```
 
 ```bash
-wp trafficflow-redirects fix --go
+wp tf redirects fix
 ```
 
-Delete rules by ID. Without `--go` it only lists them:
+Delete rules by ID. It lists them and asks before it deletes; `--yes` skips the question, `--dry-run` only lists them:
 
 ```bash
-wp trafficflow-redirects delete 12 15 --go
+wp tf redirects delete 12 15
 ```
 
 List or delete the rules no visitor used for 90 days. «Last used» counts from the first visit it noted (the date under the list), so `delete --unused` refuses while it has counted fewer days than asked; `list --unused` only warns. Rules added in that time are kept (rules saved since 2.4.0 store the day they were added). Take an export first:
 
 ```bash
-wp trafficflow-redirects export > redirects-before-cleanup.json
+wp tf redirects export > redirects-before-cleanup.json
 ```
 
 ```bash
-wp trafficflow-redirects list --unused=90
+wp tf redirects list --unused=90
 ```
 
 ```bash
-wp trafficflow-redirects delete --unused=90 --go
+wp tf redirects delete --unused=90
 ```
 
 Export all rules, as JSON (every detail) or CSV:
 
 ```bash
-wp trafficflow-redirects export > redirects.json
+wp tf redirects export > redirects.json
 ```
 
 ```bash
-wp trafficflow-redirects export --format=csv > redirects.csv
+wp tf redirects export --format=csv > redirects.csv
 ```
 
-Import rules from the JSON of an export or from CSV with a header row (`source`, `target`, `status`, `regex`, `enabled`). Without `--go` it only shows what it would do:
+Import rules from the JSON of an export or from CSV with a header row (`source`, `target`, `status`, `regex`, `enabled`). With `--dry-run` it only shows what it would do:
 
 ```bash
-wp trafficflow-redirects import redirects.csv
+wp tf redirects import redirects.csv --dry-run
 ```
 
 ```bash
-wp trafficflow-redirects import redirects.csv --go
+wp tf redirects import redirects.csv
 ```
 
 Each row is cleaned and checked like the admin form. A row whose path a rule already redirects is skipped: an import never changes a stored rule.
