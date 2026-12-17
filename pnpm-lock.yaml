@@ -15,8 +15,8 @@ importers:
         specifier: 1.64.1
         version: 1.64.1
       '@trafficflowhq/trafficflow-dev-toolbox':
-        specifier: github:trafficflowhq/trafficflow-dev-toolbox#v2.0.0
-        version: https://codeload.github.com/trafficflowhq/trafficflow-dev-toolbox/tar.gz/52b3b3c307747401d2be7ba3d7e38e765ce413d6(@types/node@26.6.12)(@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/utils@8.75.0(eslint@9.39.5)(typescript@6.0.3))(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(stylelint-scss@6.14.0(stylelint@16.23.0(typescript@6.0.3)))(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))
+        specifier: github:trafficflowhq/trafficflow-dev-toolbox#v2.1.0
+        version: https://codeload.github.com/trafficflowhq/trafficflow-dev-toolbox/tar.gz/aee545e80e1d9e895c80fafd829d0dcffce0f1cf(@types/node@26.6.12)(@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/utils@8.75.0(eslint@9.39.5)(typescript@6.0.3))(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(stylelint-scss@6.14.0(stylelint@16.23.0(typescript@6.0.3)))(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))
       '@wordpress/e2e-test-utils-playwright':
         specifier: 3.1.0
         version: 3.1.0(@playwright/test@1.64.1)(@types/node@26.6.12)
@@ -778,9 +778,9 @@ packages:
   '@tannin/sprintf@1.3.4':
     resolution: {integrity: sha512-Kypdet5L0Hhkfbdkn2QREczNTjCXhiAnouRINyAePy1lZKHD/zcwiqN93HC7i/vVCAuzNAlp+wuT4yOZ5icOSQ==}
 
-  '@trafficflowhq/trafficflow-dev-toolbox@https://codeload.github.com/trafficflowhq/trafficflow-dev-toolbox/tar.gz/52b3b3c307747401d2be7ba3d7e38e765ce413d6':
-    resolution: {tarball: https://codeload.github.com/trafficflowhq/trafficflow-dev-toolbox/tar.gz/52b3b3c307747401d2be7ba3d7e38e765ce413d6}
-    version: 2.0.0
+  '@trafficflowhq/trafficflow-dev-toolbox@https://codeload.github.com/trafficflowhq/trafficflow-dev-toolbox/tar.gz/aee545e80e1d9e895c80fafd829d0dcffce0f1cf':
+    resolution: {tarball: https://codeload.github.com/trafficflowhq/trafficflow-dev-toolbox/tar.gz/aee545e80e1d9e895c80fafd829d0dcffce0f1cf}
+    version: 2.1.0
     hasBin: true
 
   '@types/aws-lambda@8.10.165':
@@ -4722,7 +4722,7 @@ snapshots:
 
   '@tannin/sprintf@1.3.4': {}
 
-  '@trafficflowhq/trafficflow-dev-toolbox@https://codeload.github.com/trafficflowhq/trafficflow-dev-toolbox/tar.gz/52b3b3c307747401d2be7ba3d7e38e765ce413d6(@types/node@26.6.12)(@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/utils@8.75.0(eslint@9.39.5)(typescript@6.0.3))(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(stylelint-scss@6.14.0(stylelint@16.23.0(typescript@6.0.3)))(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))':
+  '@trafficflowhq/trafficflow-dev-toolbox@https://codeload.github.com/trafficflowhq/trafficflow-dev-toolbox/tar.gz/aee545e80e1d9e895c80fafd829d0dcffce0f1cf(@types/node@26.6.12)(@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/utils@8.75.0(eslint@9.39.5)(typescript@6.0.3))(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(stylelint-scss@6.14.0(stylelint@16.23.0(typescript@6.0.3)))(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))':
     dependencies:
       '@wordpress/eslint-plugin': 28.0.0(@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/parser@8.75.0(eslint@9.39.5)(typescript@6.0.3))(@typescript-eslint/utils@8.75.0(eslint@9.39.5)(typescript@6.0.3))(eslint@9.39.5)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(stylelint@16.23.0(typescript@6.0.3))(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))(vitest@5.0.5(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1)))(wp-prettier@3.9.6)
       '@wordpress/prettier-config': 5.1.0(wp-prettier@3.9.6)
