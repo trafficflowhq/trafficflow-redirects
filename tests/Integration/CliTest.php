@@ -158,7 +158,7 @@ it(
 			]
 		);
 
-		$go = tfi_wp( 'trafficflow-redirects', 'fix', '--go', '--format=json' );
+		$go = tfi_wp( 'trafficflow-redirects', 'fix', '--go', '--format=csv' );
 		expect( $go['out'] )->toContain( 'Rule #3 already redirects /alt/. Delete this rule.' )
 			->and( tfi_stored()[1]['source'] )->toBe( '/zz-joomla/' )
 			->and( tfi_stored()[2]['source'] )->toBe( '/alt/?Itemid=6' )
