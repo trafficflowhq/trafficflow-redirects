@@ -205,7 +205,7 @@ test.describe( 'List', () => {
 		).toHaveCount( 0 );
 
 		const saved = page.waitForResponse( ( r ) =>
-			r.url().includes( 'admin-ajax.php' )
+			r.request().postData()?.includes( 'action=hidden-columns' )
 		);
 		await page.getByRole( 'checkbox', { name: 'Last used' } ).uncheck();
 		await saved;
@@ -223,7 +223,7 @@ test.describe( 'List', () => {
 
 		await page.getByRole( 'button', { name: 'Screen Options' } ).click();
 		const restored = page.waitForResponse( ( r ) =>
-			r.url().includes( 'admin-ajax.php' )
+			r.request().postData()?.includes( 'action=hidden-columns' )
 		);
 		await page.getByRole( 'checkbox', { name: 'Last used' } ).check();
 		await restored;
