@@ -18,4 +18,4 @@ permissions:
 jobs:
   checks:
     name: Code checks (PHPCS, PHPStan, ESLint)
-    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@v2.0.0
+    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@v2.1.0
