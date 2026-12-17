@@ -158,7 +158,7 @@ test.describe( 'Add and edit', () => {
 			.getByRole( 'textbox', { name: 'Target', exact: true } )
 			.fill( '/product/emu-oel/' );
 		await page
-			.getByLabel( 'Status', { exact: true } )
+			.getByRole( 'combobox', { name: 'Status', exact: true } )
 			.selectOption( '302' );
 		await page.getByRole( 'button', { name: 'Update redirect' } ).click();
 

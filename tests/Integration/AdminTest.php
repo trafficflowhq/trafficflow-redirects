@@ -269,8 +269,8 @@ it(
 
 			tfi_wp( 'user', 'meta', 'update', 'admin', 'managetools_page_trafficflow-redirectscolumnshidden', '["last_used","source"]', '--format=json' );
 			$list = tfi_admin()['body'];
-			expect( $list )->toMatch( '/<th[^>]*id="last_used"[^>]*class="[^"]*\bhidden\b/' )
-				->and( $list )->not->toMatch( '/<th[^>]*id="source"[^>]*class="[^"]*\bhidden\b/' );
+			expect( $list )->toMatch( '/<th[^>]*id=[\'"]last_used[\'"][^>]*class=[\'"][^\'"]*\bhidden\b/' )
+				->and( $list )->not->toMatch( '/<th[^>]*id=[\'"]source[\'"][^>]*class=[\'"][^\'"]*\bhidden\b/' );
 		} finally {
 			tfi_wp( 'user', 'meta', 'delete', 'admin', 'trafficflow_redirects_per_page' );
 			tfi_wp( 'user', 'meta', 'delete', 'admin', 'managetools_page_trafficflow-redirectscolumnshidden' );
