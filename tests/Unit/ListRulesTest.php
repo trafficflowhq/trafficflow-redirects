@@ -116,12 +116,15 @@ it( 'filters the list by view, status and type, together with search', fn( array
 it(
 	'counts rules per view, status and type',
 	function () {
-		expect( trafficflow_redirects_list_counts( redirects_test_list() ) )->toBe(
+		$rules                   = redirects_test_list();
+		$rules[3]['problem']     = 'Chain: 2 redirects in a row.';
+		expect( trafficflow_redirects_list_counts( $rules ) )->toBe(
 			[
 				'view'   => [
 					'all'      => 3,
 					'active'   => 2,
 					'disabled' => 1,
+					'problems' => 1,
 				],
 				'status' => [
 					301 => 2,

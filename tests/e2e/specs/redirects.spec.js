@@ -145,6 +145,39 @@ test.describe( 'Add and edit', () => {
 		);
 	} );
 
+	test( '«Save and update» points the rules that would become chains at the new target, by keyboard', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		await setRules( requestUtils, [
+			{ source: '/zz-vorher/', target: '/zz-mitte/', status: 301 },
+		] );
+		await page.goto( `${ PAGE }&panel=add` );
+		await page
+			.getByRole( 'textbox', { name: 'Source path', exact: true } )
+			.fill( '/zz-mitte/' );
+		await page
+			.getByRole( 'textbox', { name: 'Target', exact: true } )
+			.fill( '/kontakt/' );
+		await page.getByRole( 'button', { name: 'Add redirect' } ).click();
+
+		await expect(
+			page.getByText( '1 rule (#1) redirects to /zz-mitte/' )
+		).toBeVisible();
+		await expectAccessible( page );
+
+		await page
+			.getByRole( 'button', { name: 'Save and update 1 rule' } )
+			.focus();
+		await page.keyboard.press( 'Enter' );
+		await expect( page.locator( '.notice-success' ) ).toContainText(
+			'1 other redirect now points straight to its target.'
+		);
+		await expect(
+			page.locator( 'tbody tr', { hasText: '/zz-vorher/' } )
+		).toContainText( '/kontakt/' );
+	} );
+
 	test( 'edits a rule from its row', async ( { page } ) => {
 		await page.goto( PAGE );
 		// Row actions show on hover or focus; the keyboard reaches them too.
@@ -193,6 +226,41 @@ test.describe( 'List', () => {
 		await expect( page.locator( 'tbody tr' ) ).toContainText(
 			'/produkt/emu-%C3%B6l'
 		);
+	} );
+
+	test( 'shows the rules with a problem and the unused rules, and passes axe', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		await setRules( requestUtils, [
+			{ source: '/zz-a/', target: '/zz-b/', status: 301 },
+			{ source: '/zz-b/', target: '/kontakt/', status: 301 },
+		] );
+		await page.goto( PAGE );
+		await page
+			.locator( '.subsubsub' )
+			.getByRole( 'link', { name: /^Problems/ } )
+			.click();
+
+		await expect( page.locator( 'tbody tr' ) ).toHaveCount( 1 );
+		await expect(
+			page.locator( 'tbody tr .trafficflow-redirects-problem' )
+		).toContainText( 'Chain: 2 redirects in a row (#1 → #2).' );
+		await expectAccessible( page );
+
+		await page.goto( PAGE );
+		await page
+			.getByRole( 'combobox', { name: 'Filter by last use' } )
+			.selectOption( '90' );
+		await page
+			.getByRole( 'button', { name: 'Filter', exact: true } )
+			.click();
+		await expect( page ).toHaveURL( /unused=90/ );
+		await expect( page.locator( 'tbody tr' ) ).toHaveCount( 2 );
+		await expect(
+			page.locator( '.trafficflow-redirects-shown' )
+		).toContainText( 'has not counted any visit yet' );
+		await expectAccessible( page );
 	} );
 
 	test( 'hides a column and sets the rules per page in Screen Options', async ( {

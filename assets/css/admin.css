@@ -200,6 +200,15 @@
 	margin: 6px 0 0 4px;
 }
 
+.trafficflow-redirects-problem {
+	display: block;
+	margin-top: 4px;
+	padding-left: 6px;
+	border-left: 3px solid #dba617;
+	color: #50575e;
+	white-space: normal;
+}
+
 .trafficflow-redirects-shown {
 	float: left;
 	margin: 6px 0 0 8px;

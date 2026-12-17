@@ -15,12 +15,13 @@ Plugin folder, text domain and release zip: `trafficflow-redirects`.
 - **Exact paths and regular expressions:** a regex target may use back-references such as `$1`.
 - **410 Gone:** leave the target empty and choose `410`.
 - **Query string kept:** a redirect keeps the request's query string, such as `utm_*` or `gclid`, unless the target has one of its own. A site turns this off with `add_filter( 'trafficflow_redirects_keep_query', '__return_false' );`.
-- **Admin page:** `Tools` → `Redirects` (administrators, or the capability a site names) lists the rules one line each: search, sort by every column, filter by state, status and type, switch a rule on or off, and Enable, Disable or Delete many at once. Screen Options set, per user, which columns show (all but Source) and how many rules a page lists (20 by default). «Add redirect» and «Edit» open a compact panel above the list.
-- **Checks before saving:** the form refuses rules that cannot work (loops, invalid patterns, a `?` in the source, the homepage, another domain, a path that a rule already redirects) and warns about risky ones (chains, a target that answers 404, 410 or a redirect, a source that hides a published page), with «Save anyway».
+- **Admin page:** `Tools` → `Redirects` (administrators, or the capability a site names) lists the rules one line each: search, sort by every column, filter by state, status, type and «Not used for» 30 to 365 days, switch a rule on or off, and Enable, Disable or Delete many at once. Screen Options set, per user, which columns show (all but Source) and how many rules a page lists (20 by default). «Add redirect» and «Edit» open a compact panel above the list.
+- **Checks before saving:** the form refuses rules that cannot work (loops, invalid patterns, a `?` in the source, the homepage, another domain, a path that a rule already redirects) and warns about risky ones (chains, a target that answers 404, 410 or a redirect, a source that hides a published page), with «Save anyway». When other rules redirect to the source of the new rule, they would become chains: «Save and update» saves the rule and points them straight at its target, each keeping its own query string.
+- **Problems view:** the list's «Problems» view shows the rules the check finds (loops, chains, rules that never match, broken patterns), each with the reason and what to do under its source.
 - **Pasted URLs:** a full URL of the site becomes its path; umlauts and encoded paths match either way.
 - **Last used:** each rule notes the day it last redirected a visitor, at most one write per rule and day. Page cache hits are not counted.
 - **Test a URL:** shows every redirect a visitor of an address goes through, and where they end up.
-- **WP-CLI:** list, export, import and check, see below.
+- **WP-CLI:** list, export, import, check, fix and delete, see below.
 - **Languages:** English, German (`de_DE`, `de_CH`).
 
 The rules live in the option `trafficflow_redirects`, so each site keeps its own list. Every redirect the plugin sends carries the header `X-TrafficFlow-Redirect` (`redirect`, or `gone` for a 410).
@@ -63,6 +64,42 @@ Find loops, chains, rules that never match and broken patterns. Exits with 1 whe
 
 ```bash
 wp trafficflow-redirects check
+```
+
+`--targets` also asks the site for the address each rule ends at: `target missing` (no page, 404 or 410) or `target redirects` (WordPress sends it on, often to a guess in another language). It makes one request per address, so it takes about a minute for 1,000 rules. Behind a login or basic auth the site answers 401; the command then says how many addresses it could not check. Run it on the live site:
+
+```bash
+wp trafficflow-redirects check --targets --format=csv > problems.csv
+```
+
+Repair what needs no choice: a source with `?` or `#` becomes its path, and a chain points straight at its end, keeping the query string a visitor arrives with. Nothing is deleted. Loops, chains that end in a 410, and a `?` source whose path another rule redirects are listed as `skip` for a person to decide. Redirects WordPress makes on its own are not followed: a chain whose end is a missing or moved page points at that end, as visitors land there today. Set the right target of such an end rule first, then run `fix`. Without `--go` it only shows what it would do:
+
+```bash
+wp trafficflow-redirects fix
+```
+
+```bash
+wp trafficflow-redirects fix --go
+```
+
+Delete rules by ID. Without `--go` it only lists them:
+
+```bash
+wp trafficflow-redirects delete 12 15 --go
+```
+
+List or delete the rules no visitor used for 90 days. «Last used» counts from the first visit it noted (the date under the list), so `delete --unused` refuses while it has counted fewer days than asked; `list --unused` only warns. Rules added in that time are kept (rules saved since 2.4.0 store the day they were added). Take an export first:
+
+```bash
+wp trafficflow-redirects export > redirects-before-cleanup.json
+```
+
+```bash
+wp trafficflow-redirects list --unused=90
+```
+
+```bash
+wp trafficflow-redirects delete --unused=90 --go
 ```
 
 Export all rules, as JSON (every detail) or CSV:
