@@ -17,7 +17,7 @@
 	],
 	"require-dev": {
 		"php-stubs/wp-cli-stubs": "^2.11",
-		"trafficflowhq/trafficflow-dev-toolbox": "2.1.0"
+		"trafficflowhq/trafficflow-dev-toolbox": "2.2.0"
 	},
 	"config": {
 		"allow-plugins": {

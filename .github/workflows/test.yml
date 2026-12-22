@@ -23,7 +23,7 @@ env:
 jobs:
   unit:
     name: Unit tests (Pest)
-    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/test.yml@2.1.0
+    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/test.yml@2.2.0
 
   php-integration:
     name: PHP integration (Pest, wp-env)
