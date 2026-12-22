@@ -8,7 +8,7 @@ on:
 jobs:
   release:
     name: GitHub release (Dev Toolbox)
-    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@2.1.0
+    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@2.2.0
     permissions:
       contents: write
     with:

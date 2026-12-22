@@ -142,7 +142,7 @@ The first request after the update copies the rules from `kn_redirects` into `tr
 
 ## Development
 
-Lint rules, tests and the release come from the [Dev Toolbox](https://github.com/trafficflowhq/trafficflow-dev-toolbox) at `2.1.0`.
+Lint rules, tests and the release come from the [Dev Toolbox](https://github.com/trafficflowhq/trafficflow-dev-toolbox) at `2.2.0`.
 
 ```bash
 composer install
