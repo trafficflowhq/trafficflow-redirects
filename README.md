@@ -1,5 +1,10 @@
 # TrafficFlow Redirects
 
+[![Test](https://github.com/trafficflowhq/trafficflow-redirects/actions/workflows/test.yml/badge.svg?branch=trunk)](https://github.com/trafficflowhq/trafficflow-redirects/actions/workflows/test.yml?query=branch%3Atrunk)
+[![Lint](https://github.com/trafficflowhq/trafficflow-redirects/actions/workflows/lint.yml/badge.svg?branch=trunk)](https://github.com/trafficflowhq/trafficflow-redirects/actions/workflows/lint.yml?query=branch%3Atrunk)
+[![Build](https://github.com/trafficflowhq/trafficflow-redirects/actions/workflows/build.yml/badge.svg?branch=trunk)](https://github.com/trafficflowhq/trafficflow-redirects/actions/workflows/build.yml?query=branch%3Atrunk)
+[![Release](https://github.com/trafficflowhq/trafficflow-redirects/actions/workflows/release.yml/badge.svg)](https://github.com/trafficflowhq/trafficflow-redirects/actions/workflows/release.yml)
+
 Path-based 301, 302, 307 and 410 redirects with an admin page, for every domain of one WordPress install.
 
 Plugin folder, text domain and release zip: `trafficflow-redirects`.
